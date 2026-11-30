@@ -29,7 +29,8 @@ vérification des sources et de collaboration entre contributeurs.
 6.  Organiser et documenter les ressources du projet dans Omeka S.
 7.  Proposer une application web qui se connecte à l'Omeka S commun avec
     plusieurs modes d'authentification et permet de gérer les travaux
-    exemplaires (création, lecture, modification, suppression).
+    exemplaires (création, lecture, modification, suppression) avec leur
+    évaluation Ex13a et Ex13b.
 
 ## 3. Ex13a — Évaluation selon les huit critères
 
@@ -78,12 +79,45 @@ originale · [5] qualité distinctive · [6] valeurs ou standards professionnels
 [7] aspect à imiter · [8] raison pour laquelle il rejoint mes objectifs ou mes
 pratiques.
 
-## 5. Application web : connexion et CRUD
+## 5. Application web : connexion, CRUD et évaluation Ex13
 
 L'application (`response.html`) est publiée avec GitHub Pages. Elle permet de
-gérer les **travaux exemplaires** enregistrés dans l'Omeka S commun.
+faire tout l'exercice 13 en ligne et d'enregistrer le résultat dans l'Omeka S
+commun.
 
-**Application en ligne :** https://kasdiines.github.io/ArtificialInquiries_13/response.html
+**▶ Tester l'application :** https://kasdiines.github.io/ArtificialInquiries_13/response.html
+
+### État de l'application
+
+| Fonction | État |
+|---|---|
+| Connexion Omeka S (clés API personnelles) | ✅ Fonctionnelle |
+| Connexion CAS Paris 8 | ✅ Fonctionnelle |
+| Connexion GitHub | ✅ Fonctionnelle |
+| Connexion Google | ✅ Fonctionnelle |
+| Create / Read / Update / Delete des travaux exemplaires | ✅ Fonctionnels |
+| Ex13 : présentation du travail (genre, domaine, contexte, URL, « My task is ») | ✅ Fonctionnelle |
+| Ex13a : notation des 8 critères de 1 à 5 et graphique radar en direct | ✅ Fonctionnelle |
+| Ex13b : paragraphe à 8 blancs, construit en direct | ✅ Fonctionnelle |
+| Enregistrement de l'évaluation Ex13a/b dans Omeka S | ✅ Fonctionnel |
+
+### Fonctionnalités de l'exercice 13
+
+Le formulaire suit les trois parties de l'exercice :
+
+1. **Ex13 — le travail exemplaire** : titre, genre de document professionnel,
+   domaine, contexte, URL de référence et « My task is ».
+2. **Ex13a — Mapping Exemplary Patterns** : les 8 critères avec la question et
+   l'échelle du livre. Chaque note de 1 à 5 met à jour le **graphique radar**
+   (dessiné en SVG) et un résumé (moyenne, points forts, point faible). Un
+   champ « Notes » complète l'analyse. L'enregistrement est refusé tant que les
+   8 critères ne sont pas notés.
+3. **Ex13b — Fill in the Blanks** : les 8 blancs numérotés, avec l'aide du livre
+   pour chacun. Le paragraphe complet s'affiche pendant la saisie.
+
+Dans la liste, chaque travail affiche son radar, le tableau des 8 notes, les
+notes et le paragraphe Ex13b. Le bouton « Pré-remplir avec l'exemple
+Wikipédia » permet une démonstration rapide.
 
 ### Architecture
 
@@ -118,6 +152,19 @@ sequenceDiagram
 
 Adresse du Worker : `https://artificial-inquiries-api.ineskasdi03.workers.dev/`
 
+**Rôle du Worker Cloudflare** (code dans [`worker/worker.js`](worker/worker.js)) :
+- **authentification** : il gère les redirections vers CAS Paris 8, GitHub et
+  Google, vérifie l'identité renvoyée par le service, puis crée une session
+  signée (HMAC, valable 8 heures) ;
+- **accès à Omeka S** : avec les clés de l'utilisateur (connexion Omeka) ou
+  avec une clé « de service » (connexion CAS, GitHub ou Google) ;
+- **contrôles** : origine autorisée (CORS), titre obligatoire, URL en
+  `http(s)`, notes entières de 1 à 5, et modification ou suppression limitées
+  aux items de la classe `artinq:OeuvreExemplaire`.
+
+Les secrets (clés de service, identifiants OAuth, secret de session) sont
+stockés dans les variables du Worker sur Cloudflare, jamais dans le code.
+
 ### Modes d'authentification
 
 | Méthode | Fonctionnement |
@@ -147,9 +194,9 @@ correspondante.
 
 | Opération | Méthode | Données envoyées | Effet dans Omeka S |
 |---|---|---|---|
-| **Create** | `POST` | `title`, `description`, `domain`, `url` | Crée un nouvel item |
-| **Read** | `GET` | — | Liste les travaux exemplaires |
-| **Update** | `PUT` | `id` + champs modifiés | Met à jour l'item |
+| **Create** | `POST` | `title`, `description`, `domain`, `url`, `blanks`, `ex13` | Crée un item de la classe `artinq:OeuvreExemplaire` |
+| **Read** | `GET` | — | Liste les travaux exemplaires (100 maximum, du plus récent au plus ancien) |
+| **Update** | `PUT` | `id` + champs modifiés | Met à jour l'item sans effacer ses autres propriétés |
 | **Delete** | `DELETE` | `id` | Supprime l'item (après confirmation) |
 
 ### Propriétés Omeka S utilisées
@@ -160,19 +207,49 @@ correspondante.
 | Description | `dcterms:description` |
 | Domaine professionnel | `artinq:domaineProfessionnel` |
 | URL de référence | `artinq:url` |
+| Évaluation complète Ex13 (genre, tâche, 8 notes, notes, 8 blancs, paragraphe), en JSON | `artinq:evaluationPerformance` |
+| Ex13b, blanc 1 : contribution principale | `artinq:contributionPrincipale` |
+| Ex13b, blanc 4 : solution distinctive | `artinq:solutionDistinctive` |
+| Ex13b, blanc 6 : valeurs professionnelles | `artinq:valeursProfessionnelles` |
+| Ex13b, blanc 7 : aspect à imiter | `artinq:aspectAImiter` |
 
 ### Tester l'application
 
 1. Ouvrir l'application en ligne.
 2. Se connecter avec l'une des quatre méthodes. Le message « Connexion à
    Omeka S réussie » et le nombre de travaux s'affichent.
-3. **Create** : remplir le formulaire et cliquer sur « Ajouter le travail ».
-4. **Read** : vérifier que le nouveau travail apparaît dans la liste, avec son
-   identifiant Omeka S.
-5. **Update** : cliquer sur « Modifier », changer un champ, puis enregistrer.
+3. **Create** : remplir les parties Ex13, Ex13a et Ex13b (ou cliquer sur
+   « Pré-remplir avec l'exemple Wikipédia »), puis « Enregistrer le travail ».
+   Le message vert « Travail et évaluation Ex13 enregistrés dans Omeka S »
+   s'affiche.
+4. **Read** : vérifier que le travail apparaît dans la liste avec son radar,
+   ses 8 notes, le paragraphe Ex13b et son identifiant Omeka S.
+5. **Update** : cliquer sur « Modifier », changer une note ou un champ, puis
+   enregistrer. Le radar de la liste est mis à jour.
 6. **Delete** : cliquer sur « Supprimer » et confirmer.
 7. Cliquer sur « Se déconnecter » et vérifier qu'on revient à l'écran de
    connexion.
+
+### Limites connues
+
+- **Évaluation en un seul champ** : les 8 notes et le paragraphe sont
+  enregistrés ensemble, en JSON, dans `artinq:evaluationPerformance`, faute de
+  propriétés dédiées aux 8 critères dans le vocabulaire commun. Les modèles du
+  dossier `resource-template/` (évaluation, note de critère, justification)
+  décrivent un découpage plus fin, mais ne sont pas encore utilisés par
+  l'application.
+- **Blancs de l'Ex13b** : seuls 4 blancs sur 8 ont une propriété dédiée dans
+  Omeka. Les 8 restent lisibles dans le JSON.
+- **Droits** : avec CAS, GitHub ou Google, toutes les actions passent par la
+  même clé de service. N'importe quel utilisateur connecté peut donc modifier
+  ou supprimer n'importe quel travail exemplaire : il n'y a pas de contrôle du
+  propriétaire.
+- **Connexion Omeka** : les actions possibles dépendent des droits du compte
+  Omeka qui possède les clés.
+- **Anciens travaux** : les travaux créés avant l'ajout de l'évaluation
+  affichent « Pas encore d'évaluation ». On peut la compléter avec
+  « Modifier ».
+- **Liste** : 100 travaux au maximum sont affichés.
 
 ## 6. Solutions techniques
 
@@ -241,7 +318,10 @@ Le compte **`samszo`** est ajouté comme collaborateur du dépôt
 
 ## 9. Fichiers du dépôt
 
--   `response.html` : application web (connexion et CRUD sur Omeka S)
+-   `response.html` : application web (connexion, CRUD, évaluation Ex13a et
+    Ex13b avec radar)
+-   `worker/worker.js` : code du Worker Cloudflare (authentification et accès
+    à Omeka S)
 -   `README.md` : description, évaluation, justification, application,
     solutions techniques et protocole de test
 -   `radar_ex13a.png` : graphique radar de l'évaluation Ex13a
