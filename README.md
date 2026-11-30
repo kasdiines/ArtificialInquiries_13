@@ -158,6 +158,10 @@ Adresse du Worker : `https://artificial-inquiries-api.ineskasdi03.workers.dev/`
   signée (HMAC, valable 8 heures) ;
 - **accès à Omeka S** : avec les clés de l'utilisateur (connexion Omeka) ou
   avec une clé « de service » (connexion CAS, GitHub ou Google) ;
+- **vérification des clés Omeka** : Omeka S ne renvoie pas d'erreur quand les
+  clés sont fausses (il répond comme à un visiteur anonyme). Le Worker vérifie
+  donc les clés en lisant la liste des utilisateurs, invisible pour un
+  anonyme, et refuse la connexion si elles sont invalides ;
 - **contrôles** : origine autorisée (CORS), titre obligatoire, URL en
   `http(s)`, notes entières de 1 à 5, et modification ou suppression limitées
   aux items de la classe `artinq:OeuvreExemplaire`.
