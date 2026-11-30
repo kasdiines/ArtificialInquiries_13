@@ -100,6 +100,11 @@ commun.
 | Ex13a : notation des 8 critères de 1 à 5 et graphique radar en direct | ✅ Fonctionnelle |
 | Ex13b : paragraphe à 8 blancs, construit en direct | ✅ Fonctionnelle |
 | Enregistrement de l'évaluation Ex13a/b dans Omeka S | ✅ Fonctionnel |
+| Participant retrouvé ou créé à la connexion | ✅ Fonctionnel |
+| Choix ou création de l'enquête en cours | ✅ Fonctionnel |
+| Exercices faits / à faire dans l'enquête, avec lien vers chaque exercice | ✅ Fonctionnel |
+| Passation de l'exercice 13 enregistrée dans l'enquête | ✅ Fonctionnelle |
+| Interface en français et en anglais (bouton FR / EN) | ✅ Fonctionnelle |
 
 ### Fonctionnalités de l'exercice 13
 
@@ -118,6 +123,61 @@ Le formulaire suit les trois parties de l'exercice :
 Dans la liste, chaque travail affiche son radar, le tableau des 8 notes, les
 notes et le paragraphe Ex13b. Le bouton « Pré-remplir avec l'exemple
 Wikipédia » permet une démonstration rapide.
+
+### Gestion de l'enquête
+
+L'application suit le modèle commun de l'enquête (voir les items Omeka 380 et
+381) :
+
+```mermaid
+flowchart LR
+    P["Participant<br/>(artinq:Participant)<br/>foaf:account<br/>foaf:accountServiceHomepage"]
+    E["Enquête<br/>(artinq:Enquete)"]
+    PA["Passation<br/>(artinq:Passation)<br/>artinq:date"]
+    X["Exercice 13<br/>(artinq:Exercice)"]
+    O["Œuvre exemplaire<br/>(artinq:OeuvreExemplaire)"]
+    E -- artinq:hasParticipant --> P
+    PA -- dcterms:isPartOf --> E
+    PA -- artinq:realiseePar --> P
+    PA -- artinq:porteSur --> X
+    PA -- dcterms:relation --> O
+```
+
+1. **À la connexion**, le Worker cherche le participant qui correspond au compte
+   (`foaf:account` + `foaf:accountServiceHomepage`, par exemple
+   « ikasdi - CAS Paris 8 ») et le **crée s'il n'existe pas**.
+   - CAS : identifiant Paris 8 ; GitHub : login ; Google : identifiant Google
+     (et non l'e-mail, pour ne pas le rendre public) ; Omeka S : `omeka-` suivi
+     du début de l'empreinte SHA-256 de la clé (la clé n'est jamais exposée).
+2. **Enquête en cours** : on choisit une enquête du participant, ou on en crée
+   une (« Enquête faite par … le … » par défaut). Elle reste sélectionnée pendant
+   la session.
+3. **Exercices** : la page affiche tous les exercices du vademecum, avec leur
+   état dans l'enquête en cours (✅ fait / ⬜ à faire), les exercices liés à
+   l'exercice 13 (🔗) et un lien pour ouvrir chacun.
+4. **Enregistrer un travail** crée la **passation** de l'exercice 13 dans
+   l'enquête en cours (une seule par enquête : les enregistrements suivants y
+   ajoutent le lien vers le travail).
+
+Le Worker vérifie que l'enquête choisie appartient bien au participant connecté.
+
+Routes du Worker :
+
+| Route | Méthode | Rôle |
+|---|---|---|
+| `/session` | `GET` | Participant (retrouvé ou créé) et ses enquêtes |
+| `/enquetes` | `POST` | Créer une enquête pour le participant |
+| `/exercices?enquete=ID` | `GET` | Exercices avec leur état dans l'enquête |
+| `/` | `GET` `POST` `PUT` `DELETE` | CRUD des travaux exemplaires (+ passation) |
+
+### Langues
+
+Le bouton **FR / EN** en haut de la page change toute l'interface. En anglais,
+les critères, les questions, les échelles et les débuts de phrase de l'Ex13b
+reprennent les **termes du modèle** (le livre *Artificial Inquiries*). En
+français, ce sont mes traductions ; les noms anglais des critères restent
+affichés à côté. Le titre des autres exercices est affiché dans la langue
+choisie quand il existe dans Omeka (`artinq:titre` avec sa langue).
 
 ### Architecture
 
@@ -222,16 +282,20 @@ correspondante.
 1. Ouvrir l'application en ligne.
 2. Se connecter avec l'une des quatre méthodes. Le message « Connexion à
    Omeka S réussie » et le nombre de travaux s'affichent.
-3. **Create** : remplir les parties Ex13, Ex13a et Ex13b (ou cliquer sur
+3. **Enquête** : vérifier le participant affiché, puis choisir une enquête ou
+   en créer une. La liste des exercices de l'enquête apparaît.
+4. **Create** : remplir les parties Ex13, Ex13a et Ex13b (ou cliquer sur
    « Pré-remplir avec l'exemple Wikipédia »), puis « Enregistrer le travail ».
-   Le message vert « Travail et évaluation Ex13 enregistrés dans Omeka S »
-   s'affiche.
-4. **Read** : vérifier que le travail apparaît dans la liste avec son radar,
+   Le message vert « Travail et évaluation Ex13 enregistrés dans Omeka S,
+   passation ajoutée à l'enquête en cours » s'affiche.
+5. **Read** : vérifier que le travail apparaît dans la liste avec son radar,
    ses 8 notes, le paragraphe Ex13b et son identifiant Omeka S.
-5. **Update** : cliquer sur « Modifier », changer une note ou un champ, puis
+6. **Update** : cliquer sur « Modifier », changer une note ou un champ, puis
    enregistrer. Le radar de la liste est mis à jour.
-6. **Delete** : cliquer sur « Supprimer » et confirmer.
-7. Cliquer sur « Se déconnecter » et vérifier qu'on revient à l'écran de
+7. **Delete** : cliquer sur « Supprimer » et confirmer.
+8. **Enquête** : vérifier que l'exercice 13 est passé à ✅ « Fait », puis
+   cliquer sur **EN** et vérifier que toute la page passe en anglais.
+9. Cliquer sur « Se déconnecter » et vérifier qu'on revient à l'écran de
    connexion.
 
 ### Limites connues
@@ -254,6 +318,9 @@ correspondante.
   affichent « Pas encore d'évaluation ». On peut la compléter avec
   « Modifier ».
 - **Liste** : 100 travaux au maximum sont affichés.
+- **Langues** : seuls le français et l'anglais sont proposés dans l'interface.
+- **Exercices liés** : la liste des exercices liés dépend des relations
+  `dcterms:relation` saisies dans Omeka par chaque responsable d'exercice.
 
 ## 6. Solutions techniques
 
@@ -324,8 +391,8 @@ Le compte **`samszo`** est ajouté comme collaborateur du dépôt
 
 -   `response.html` : application web (connexion, CRUD, évaluation Ex13a et
     Ex13b avec radar)
--   `worker/worker.js` : code du Worker Cloudflare (authentification et accès
-    à Omeka S)
+-   `worker/worker.js` : code du Worker Cloudflare (authentification, accès
+    à Omeka S, participant, enquêtes, passations)
 -   `README.md` : description, évaluation, justification, application,
     solutions techniques et protocole de test
 -   `radar_ex13a.png` : graphique radar de l'évaluation Ex13a
