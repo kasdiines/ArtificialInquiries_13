@@ -10,6 +10,10 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f4f6fa; color: #2
 header { background: #253b63; color: white; padding: 25px 8%; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
 header h1 { margin: 0 0 8px; }
 header p { margin: 0; color: #e0e7ff; }
+.header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lang-switch { display: inline-flex; border: 1px solid #e0e7ff; border-radius: 6px; overflow: hidden; }
+.lang-switch button { margin: 0; border-radius: 0; background: transparent; color: #e0e7ff; padding: 6px 12px; }
+.lang-switch button[aria-pressed="true"] { background: #e0e7ff; color: #253b63; }
 #user-bar { font-size: 14px; color: #e0e7ff; }
 #user-bar button { margin: 0 0 0 10px; background: #e0e7ff; color: #253b63; }
 main { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
@@ -28,7 +32,7 @@ button:disabled { opacity: .6; cursor: wait; }
 .delete { background: #b42318; color: white; }
 .item { border: 1px solid #e0e5ed; border-radius: 8px; padding: 18px; margin-top: 15px; overflow-wrap: anywhere; }
 .item h3 { margin-top: 0; }
-.item a { color: #2459a9; }
+.item a, .exercise a { color: #2459a9; }
 .hint { color: #64748b; font-size: 14px; line-height: 1.5; font-weight: normal; }
 .message { margin-top: 15px; }
 .error { color: #a32222; }
@@ -42,6 +46,25 @@ button:disabled { opacity: .6; cursor: wait; }
 .button-link { display: inline-block; padding: 10px 16px; margin-top: 10px; border-radius: 6px; font-weight: bold; text-decoration: none; cursor: pointer; }
 footer { text-align: center; padding: 20px; color: #64748b; }
 
+/* Enquête */
+.survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 800px) { .survey-grid { grid-template-columns: 1fr; } }
+.participant { background: #f8fafc; border-radius: 8px; padding: 12px 15px; }
+.inline { display: flex; gap: 8px; align-items: end; }
+.inline input { flex: 1; }
+.inline button { margin-top: 6px; white-space: nowrap; }
+.exercises { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 15px; }
+.exercise { border: 1px solid #e0e5ed; border-radius: 8px; padding: 12px 14px; font-size: 14px; position: relative; }
+.exercise.done { border-color: #86c9a0; background: #f2fbf5; }
+.exercise.current { border: 2px solid #253b63; }
+.exercise .num { font-weight: bold; color: #253b63; }
+.exercise .status { display: inline-block; font-size: 12px; font-weight: bold; border-radius: 10px; padding: 2px 8px; margin: 6px 6px 0 0; }
+.status.done { background: #d5f2df; color: #176b3a; }
+.status.todo { background: #eef1f6; color: #475569; }
+.status.related { background: #fff4e5; color: #8a5300; }
+.status.current { background: #253b63; color: white; }
+.legend { font-size: 13px; color: #64748b; }
+
 /* Ex13a */
 .ex13a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 25px; align-items: start; }
 @media (max-width: 800px) { .ex13a { grid-template-columns: 1fr; } }
@@ -52,7 +75,6 @@ footer { text-align: center; padding: 20px; color: #64748b; }
 .scale { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: #64748b; }
 .scale label { display: inline-flex; align-items: center; justify-content: center; margin: 0; width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 50%; cursor: pointer; font-weight: bold; color: #253b63; }
 .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
-.scale input:checked + span { color: white; }
 .scale label:has(input:checked) { background: #253b63; border-color: #253b63; color: white; }
 .scale label:has(input:focus-visible) { outline: 2px solid #e6a23c; outline-offset: 2px; }
 .radar-box { position: sticky; top: 15px; text-align: center; }
@@ -86,11 +108,17 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
 <header>
   <div>
     <h1>Artificial Inquiries — Ex13</h1>
-    <p>Setting Up the Example : choisir, évaluer et justifier un travail exemplaire</p>
+    <p data-i18n="subtitle"></p>
   </div>
-  <div id="user-bar" hidden>
-    <span id="user-label">Connectée</span>
-    <button id="logout-button" type="button">Se déconnecter</button>
+  <div class="header-right">
+    <div class="lang-switch" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <div id="user-bar" hidden>
+      <span id="user-label"></span>
+      <button id="logout-button" type="button" data-i18n="logout"></button>
+    </div>
   </div>
 </header>
 
@@ -98,8 +126,8 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
 
   <!-- CONNEXION -->
   <section class="card" id="login-card">
-    <h2>Connexion</h2>
-    <p>Choisis ta méthode de connexion. Les données proviennent de l'Omeka S commun.</p>
+    <h2 data-i18n="loginTitle"></h2>
+    <p data-i18n="loginIntro"></p>
 
     <div class="methods" role="tablist">
       <button type="button" class="method on" data-method="omeka">Omeka S</button>
@@ -109,34 +137,31 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
     </div>
 
     <div class="panel" id="panel-omeka">
-      <h3>Connexion Omeka S</h3>
-      <p class="hint">
-        Saisis <b>tes</b> clés API Omeka (dans Omeka : <i>Mon compte → Clés API</i>).
-        Elles restent dans cet onglet et sont effacées à sa fermeture.
-      </p>
+      <h3 data-i18n="omekaLogin"></h3>
+      <p class="hint" data-i18n-html="omekaHint"></p>
       <form id="login-form">
-        <label for="key-identity">Identifiant de clé (key_identity)</label>
+        <label for="key-identity" data-i18n="keyIdentity"></label>
         <input id="key-identity" autocomplete="off" required>
-        <label for="key-credential">Clé secrète (key_credential)</label>
+        <label for="key-credential" data-i18n="keyCredential"></label>
         <input id="key-credential" type="password" autocomplete="off" required>
-        <button class="primary" id="login-button" type="submit">Se connecter</button>
+        <button class="primary" id="login-button" type="submit" data-i18n="login"></button>
       </form>
     </div>
 
     <div class="panel" id="panel-cas" hidden>
-      <h3>Connexion CAS Paris 8</h3>
-      <p>Tu seras redirigée vers le CAS de l'université Paris 8.</p>
-      <a class="primary button-link" data-auth="cas">Continuer</a>
+      <h3 data-i18n="casLogin"></h3>
+      <p data-i18n="casHint"></p>
+      <a class="primary button-link" data-auth="cas" data-i18n="continue"></a>
     </div>
     <div class="panel" id="panel-github" hidden>
-      <h3>Connexion GitHub</h3>
-      <p>Tu seras redirigée vers GitHub pour autoriser l'application.</p>
-      <a class="primary button-link" data-auth="github">Continuer</a>
+      <h3 data-i18n="githubLogin"></h3>
+      <p data-i18n="githubHint"></p>
+      <a class="primary button-link" data-auth="github" data-i18n="continue"></a>
     </div>
     <div class="panel" id="panel-google" hidden>
-      <h3>Connexion Google</h3>
-      <p>Tu seras redirigée vers Google pour choisir ton compte.</p>
-      <a class="primary button-link" data-auth="google">Continuer</a>
+      <h3 data-i18n="googleLogin"></h3>
+      <p data-i18n="googleHint"></p>
+      <a class="primary button-link" data-auth="google" data-i18n="continue"></a>
     </div>
 
     <p id="login-message" class="message" role="status"></p>
@@ -145,20 +170,43 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
   <!-- APPLICATION -->
   <div id="app" hidden>
 
+    <!-- ENQUÊTE -->
+    <section class="card" id="survey-card">
+      <h2 data-i18n="surveyTitle"></h2>
+      <div class="survey-grid">
+        <div>
+          <h3 data-i18n="participantTitle"></h3>
+          <div class="participant" id="participant-box"></div>
+        </div>
+        <div>
+          <h3 data-i18n="currentSurvey"></h3>
+          <label for="survey-select" data-i18n="chooseSurvey"></label>
+          <select id="survey-select"></select>
+          <label for="survey-title" data-i18n="newSurvey"></label>
+          <div class="inline">
+            <input id="survey-title" maxlength="200">
+            <button class="secondary" id="survey-create" type="button" data-i18n="createSurvey"></button>
+          </div>
+        </div>
+      </div>
+      <p id="survey-message" class="message" role="status"></p>
+
+      <h3 data-i18n="exercisesTitle"></h3>
+      <p class="legend" data-i18n="exercisesLegend"></p>
+      <p id="exercise-counter" class="hint"></p>
+      <div class="exercises" id="exercise-list"></div>
+    </section>
+
     <section class="card">
-      <h2>Travaux exemplaires dans Omeka S</h2>
-      <p class="hint">
-        L'exercice se fait en trois étapes : <b>Ex13</b> présenter le travail choisi et son contexte,
-        <b>Ex13a</b> l'évaluer selon 8 critères et dessiner le radar,
-        <b>Ex13b</b> justifier en quoi il est exemplaire.
-      </p>
-      <button class="primary" id="reload-button" type="button">Actualiser les travaux</button>
+      <h2 data-i18n="worksTitle"></h2>
+      <p class="hint" data-i18n="worksIntro"></p>
+      <button class="primary" id="reload-button" type="button" data-i18n="reload"></button>
       <p id="message" class="message" role="status"></p>
     </section>
 
     <section class="card">
-      <h2>Liste des travaux</h2>
-      <p class="hint">Pour ajouter un travail, descends jusqu'au formulaire Ex13 sous la liste.</p>
+      <h2 data-i18n="listTitle"></h2>
+      <p class="hint" data-i18n="listHint"></p>
       <p id="counter"></p>
       <div id="work-list"></div>
     </section>
@@ -167,34 +215,34 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
 
       <!-- EX13 -->
       <section class="card">
-        <h2 id="form-title"><span class="step">Ex13</span>Ajouter un travail exemplaire</h2>
-        <p class="hint">Présente le travail choisi et le genre de document professionnel auquel il appartient.</p>
+        <h2><span class="step">Ex13</span><span id="form-title"></span></h2>
+        <p class="hint" data-i18n="ex13Intro"></p>
 
-        <label for="title">Titre du travail *</label>
-        <input id="title" name="title" required maxlength="250" placeholder="Ex. : Wikipédia">
+        <label for="title" data-i18n="fTitle"></label>
+        <input id="title" name="title" required maxlength="250">
 
-        <label for="genre">Genre / type de document professionnel</label>
-        <input id="genre" name="genre" placeholder="Ex. : article encyclopédique collaboratif">
+        <label for="genre" data-i18n="fGenre"></label>
+        <input id="genre" name="genre">
 
-        <label for="domain">Domaine professionnel</label>
-        <input id="domain" name="domain" placeholder="Ex. : documentation et médiation de l'information">
+        <label for="domain" data-i18n="fDomain"></label>
+        <input id="domain" name="domain">
 
-        <label for="description">Contexte et description</label>
-        <textarea id="description" name="description" placeholder="Dans quel contexte ce type de document est-il produit ? Pour qui ? Pourquoi l'avoir choisi ?"></textarea>
+        <label for="description" data-i18n="fContext"></label>
+        <textarea id="description" name="description"></textarea>
 
-        <label for="url">URL de référence</label>
+        <label for="url" data-i18n="fUrl"></label>
         <input id="url" name="url" type="url" placeholder="https://exemple.com">
 
-        <label for="task">My task is… (ma tâche)</label>
-        <textarea id="task" name="task" placeholder="Quelle tâche professionnelle ce travail m'aide-t-il à accomplir ?"></textarea>
+        <label for="task" data-i18n="fTask"></label>
+        <textarea id="task" name="task"></textarea>
 
-        <button class="secondary" id="example-button" type="button">Pré-remplir avec l'exemple Wikipédia</button>
+        <button class="secondary" id="example-button" type="button" data-i18n="example"></button>
       </section>
 
       <!-- EX13A -->
       <section class="card">
         <h2><span class="step">Ex13a</span>Mapping Exemplary Patterns — Playground</h2>
-        <p class="hint">Évalue ce type de document selon chaque critère, de 1 à 5. Le radar se met à jour en direct.</p>
+        <p class="hint" data-i18n="ex13aIntro"></p>
 
         <div class="ex13a">
           <div id="criteria"></div>
@@ -206,30 +254,29 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
         </div>
 
         <label for="notes">Notes</label>
-        <textarea id="notes" name="notes" placeholder="Ce que le radar montre : points forts, points faibles, remarques…"></textarea>
+        <textarea id="notes" name="notes"></textarea>
       </section>
 
       <!-- EX13B -->
       <section class="card">
         <h2><span class="step">Ex13b</span>Fill in the Blanks</h2>
-        <p class="hint">Explique pourquoi ce travail se distingue en remplissant les 8 blancs. Le paragraphe se construit en dessous.</p>
+        <p class="hint" data-i18n="ex13bIntro"></p>
 
         <div id="blanks"></div>
 
-        <h3>Paragraphe obtenu</h3>
+        <h3 data-i18n="paragraphTitle"></h3>
         <div class="paragraph" id="paragraph-preview"></div>
 
-        <button class="primary" id="save-button" type="submit">Enregistrer le travail</button>
-        <button id="cancel-button" type="button" hidden>Annuler la modification</button>
+        <button class="primary" id="save-button" type="submit"></button>
+        <button id="cancel-button" type="button" hidden data-i18n="cancelEdit"></button>
         <p id="form-message" class="message" role="status"></p>
       </section>
     </form>
 
-
   </div>
 </main>
 
-<footer>Artificial Inquiries — Exercice 13 — Projet WebCognitive</footer>
+<footer data-i18n="footer"></footer>
 
 <script>
 // =====================================================
@@ -239,133 +286,456 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
 const API_URL = "https://artificial-inquiries-api.ineskasdi03.workers.dev/";
 const DOMAIN_PROPERTY = "artinq:domaineProfessionnel";
 const URL_PROPERTY = "artinq:url";
-// Propriété Omeka dans laquelle le Worker enregistre l'évaluation complète (JSON)
 const EX13_PROPERTY = "artinq:evaluationPerformance";
 const STORAGE_KEY = "omeka-keys";
+const SURVEY_KEY = "current-enquete";
 const LOCAL_EX13_KEY = "ex13-local";
+const LANG_KEY = "ex13-lang";
 
-// Les 8 critères de l'Ex13a
-const CRITERIA = [
-  { key: "frequency", name: "Frequency", fr: "Fréquence",
-    question: "How often is this type of text produced or encountered in your profession?",
-    low: "exceptionally", high: "routinely" },
-  { key: "professionalStakes", name: "Professional Stakes", fr: "Enjeux professionnels",
-    question: "How significant are the consequences of success or failure of this type of text for your professional reputation?",
-    low: "low impact", high: "critical" },
-  { key: "expertiseRequired", name: "Expertise Required", fr: "Expertise requise",
-    question: "Does the exemplary work require specialised knowledge or skills?",
-    low: "basic knowledge", high: "high level of specialisation" },
-  { key: "effortResources", name: "Effort and Resources", fr: "Effort et ressources",
-    question: "How resource-intensive is the production of this type of text (time, effort, tools)?",
-    low: "minimal effort", high: "significant investment" },
-  { key: "collaboration", name: "Collaboration", fr: "Collaboration",
-    question: "How collaborative is the writing of such a text?",
-    low: "independent", high: "highly collaborative" },
-  { key: "errorTolerance", name: "Error Tolerance", fr: "Tolérance à l'erreur",
-    question: "How critical is it for this type of document to be perfect, meaning no errors?",
-    low: "tolerates errors", high: "no room for error" },
-  { key: "standardisation", name: "Standardisation", fr: "Standardisation",
-    question: "How standardised is this type of text?",
-    low: "highly context-dependent", high: "highly standardised" },
-  { key: "professionalPride", name: "Professional Pride", fr: "Fierté professionnelle",
-    question: "How much does this type of document contribute to a sense of professional accomplishment?",
-    low: "low level of pride", high: "high level of pride" }
-];
+const $ = id => document.getElementById(id);
+const WORKER_BASE = API_URL.replace(/\/$/, "");
 
-// Les 8 blancs de l'Ex13b : texte avant le blanc, sens du blanc
-const BLANKS = [
-  { key: "primaryContribution", before: "Ce travail est exemplaire parce qu'il", hint: "Primary contribution — sa contribution principale" },
-  { key: "professionalField", before: ", ce qui est essentiel dans le domaine de", hint: "Profession / discipline" },
-  { key: "problemChallenge", before: ". Il répond à", hint: "Specific problem or challenge — le problème ou défi précis" },
-  { key: "distinctiveSolution", before: ", en proposant", hint: "Unique solution or perspective — sa solution ou perspective originale" },
-  { key: "distinctiveQuality", before: ". Ce travail se distingue par", hint: "Distinctive quality — sa qualité distinctive" },
-  { key: "professionalValues", before: " et reflète", hint: "Some professional values or standards — valeurs ou normes professionnelles" },
-  { key: "aspectToEmulate", before: ". Ce que j'aimerais le plus reproduire de ce travail, c'est", hint: "Aspect to emulate — ce que je veux imiter" },
-  { key: "alignment", before: ", car cela rejoint", hint: "Reason it resonates with your goals or practices — pourquoi cela rejoint mes objectifs" }
-];
 
-const EXAMPLE = {
-  title: "Wikipédia",
-  genre: "Article encyclopédique collaboratif",
-  domain: "Documentation et médiation de l'information",
-  description: "Wikipédia est une encyclopédie en ligne, gratuite et multilingue, rédigée et corrigée par ses contributeurs. Chaque article suit des règles communes (neutralité, vérifiabilité, sources) et garde l'historique de toutes ses modifications.",
-  url: "https://fr.wikipedia.org",
-  task: "Produire une documentation claire, sourcée et réutilisable, que d'autres personnes peuvent compléter et corriger.",
-  scores: { frequency: 5, professionalStakes: 4, expertiseRequired: 3, effortResources: 4, collaboration: 5, errorTolerance: 5, standardisation: 4, professionalPride: 4 },
-  notes: "Profil d'un document très fréquent, très collaboratif et exigeant sur la fiabilité, mais accessible : l'expertise requise est la note la plus basse.",
-  blanks: {
-    primaryContribution: "rend accessible à tous un savoir encyclopédique gratuit et mis à jour en continu",
-    professionalField: "la documentation et de la médiation de l'information",
-    problemChallenge: "la diffusion de connaissances fiables à grande échelle",
-    distinctiveSolution: "un modèle d'écriture ouvert, où chacun peut contribuer, corriger et discuter les contenus",
-    distinctiveQuality: "sa traçabilité : l'historique des modifications et les pages de discussion sont publics",
-    professionalValues: "des valeurs comme la neutralité, la vérifiabilité, la transparence et l'amélioration continue",
-    aspectToEmulate: "sa manière de structurer l'information et de documenter chaque contribution",
-    alignment: "mon objectif de produire une documentation compréhensible, vérifiable et réutilisable"
+// =====================================================
+// TRADUCTIONS (FR / EN)
+// Les termes anglais sont ceux du modèle (le livre Artificial Inquiries).
+// =====================================================
+
+const I18N = {
+  fr: {
+    subtitle: "Setting Up the Example : choisir, évaluer et justifier un travail exemplaire",
+    logout: "Se déconnecter",
+    connectedVia: "Connecté·e via ",
+    loginTitle: "Connexion",
+    loginIntro: "Choisis ta méthode de connexion. Les données proviennent de l'Omeka S commun.",
+    omekaLogin: "Connexion Omeka S",
+    omekaHint: "Saisis <b>tes</b> clés API Omeka (dans Omeka : <i>Mon compte → Clés API</i>). Elles restent dans cet onglet et sont effacées à sa fermeture.",
+    keyIdentity: "Identifiant de clé (key_identity)",
+    keyCredential: "Clé secrète (key_credential)",
+    login: "Se connecter",
+    checkingKeys: "Vérification des clés auprès d'Omeka...",
+    casLogin: "Connexion CAS Paris 8",
+    casHint: "Tu seras redirigé·e vers le CAS de l'université Paris 8.",
+    githubLogin: "Connexion GitHub",
+    githubHint: "Tu seras redirigé·e vers GitHub pour autoriser l'application.",
+    googleLogin: "Connexion Google",
+    googleHint: "Tu seras redirigé·e vers Google pour choisir ton compte.",
+    continue: "Continuer",
+
+    surveyTitle: "Enquête",
+    participantTitle: "Participant",
+    participantNew: "Participant créé dans Omeka à cette connexion.",
+    participantFound: "Participant retrouvé dans Omeka.",
+    currentSurvey: "Enquête en cours",
+    chooseSurvey: "Choisir une enquête",
+    noSurvey: "— Aucune enquête : crée-en une —",
+    newSurvey: "Ou créer une nouvelle enquête (titre facultatif)",
+    surveyPlaceholder: "Enquête faite par … le …",
+    createSurvey: "Créer l'enquête",
+    surveyCreated: "Enquête créée et sélectionnée.",
+    surveyLoading: "Chargement du participant et des enquêtes...",
+    exercisesTitle: "Exercices de l'enquête en cours",
+    exercisesLegend: "✅ fait dans cette enquête · ⬜ à faire · 🔗 lié à l'exercice 13. Chaque carte ouvre l'exercice.",
+    exercisesCount: (done, total) => `${done} exercice(s) fait(s) sur ${total} dans cette enquête.`,
+    chooseSurveyFirst: "Choisis ou crée une enquête pour voir les exercices faits et à faire.",
+    statusDone: "✅ Fait",
+    statusTodo: "⬜ À faire",
+    statusRelated: "🔗 Lié",
+    statusCurrent: "Cet exercice",
+    openExercise: "Ouvrir l'exercice",
+    sourceCode: "Code source",
+    doneOn: "Passation du ",
+
+    worksTitle: "Travaux exemplaires dans Omeka S",
+    worksIntro: "L'exercice se fait en trois étapes : Ex13 présenter le travail choisi et son contexte, Ex13a l'évaluer selon 8 critères et dessiner le radar, Ex13b justifier en quoi il est exemplaire. L'enregistrement crée la passation de l'exercice 13 dans l'enquête en cours.",
+    reload: "Actualiser les travaux",
+    loadingWorks: "Chargement des travaux depuis Omeka S...",
+    loadedWorks: n => `Connexion à Omeka S réussie. Travaux chargés : ${n}.`,
+    loadError: "Impossible de charger les travaux : ",
+    listTitle: "Liste des travaux",
+    listHint: "Pour ajouter un travail, descends jusqu'au formulaire Ex13 sous la liste.",
+    works: n => n + (n > 1 ? " travaux" : " travail"),
+    noWork: "Aucun travail exemplaire trouvé.",
+    unavailable: "Indisponible",
+
+    addWork: "Ajouter un travail exemplaire",
+    editWork: t => "Modifier : " + t,
+    ex13Intro: "Présente le travail choisi et le genre de document professionnel auquel il appartient.",
+    fTitle: "Titre du travail *",
+    fGenre: "Genre / type de document professionnel",
+    fDomain: "Domaine professionnel",
+    fContext: "Contexte et description",
+    fUrl: "URL de référence",
+    fTask: "My task is… (ma tâche)",
+    phTitle: "Ex. : Wikipédia",
+    phGenre: "Ex. : article encyclopédique collaboratif",
+    phDomain: "Ex. : documentation et médiation de l'information",
+    phContext: "Dans quel contexte ce type de document est-il produit ? Pour qui ? Pourquoi l'avoir choisi ?",
+    phTask: "Quelle tâche professionnelle ce travail m'aide-t-il à accomplir ?",
+    phNotes: "Ce que le radar montre : points forts, points faibles, remarques…",
+    example: "Pré-remplir avec l'exemple Wikipédia",
+    exampleLoaded: "Exemple Wikipédia chargé : relis et adapte chaque champ avant d'enregistrer.",
+    ex13aIntro: "Évalue ce type de document selon chaque critère, de 1 à 5. Le radar se met à jour en direct. Les noms anglais sont les termes du modèle.",
+    ex13bIntro: "Explique pourquoi ce travail se distingue en remplissant les 8 blancs. Le paragraphe se construit en dessous.",
+    paragraphTitle: "Paragraphe obtenu",
+    save: "Enregistrer le travail",
+    saveEdit: "Enregistrer les modifications",
+    cancelEdit: "Annuler la modification",
+    titleRequired: "Le titre est obligatoire.",
+    missingScores: names => "Ex13a : il manque une note pour " + names + ".",
+    needSurvey: "Choisis ou crée d'abord une enquête (en haut de la page).",
+    saved: "Travail et évaluation Ex13 enregistrés dans Omeka S, passation ajoutée à l'enquête en cours.",
+    savedLocal: "Travail enregistré dans Omeka S. Attention : le Worker n'a pas enregistré l'évaluation Ex13a/b dans Omeka, elle est gardée dans ce navigateur pour l'instant.",
+    deleted: "Travail supprimé dans Omeka S.",
+    confirmDelete: (t, id) => `Confirmer la suppression de "${t}" (identifiant ${id}) ? Cette action est irréversible.`,
+    error: "Erreur : ",
+    edit: "Modifier",
+    delete: "Supprimer",
+    genre: "Genre de document",
+    domain: "Domaine professionnel",
+    context: "Contexte",
+    task: "My task is",
+    notSet: "Non renseigné",
+    reference: "Consulter la référence",
+    badgeOmeka: "Évaluation Ex13a/b",
+    badgeLocal: "Évaluation (copie locale)",
+    scoresTitle: "Ex13a — Notes des 8 critères",
+    whyTitle: "Ex13b — Pourquoi ce travail est exemplaire",
+    noEval: "Pas encore d'évaluation Ex13a / Ex13b pour ce travail. Clique sur « Modifier » pour l'ajouter.",
+    omekaId: "Identifiant Omeka S : ",
+    chooseScore: "Choisis une note pour chaque critère.",
+    scoredCount: n => n + " critère(s) sur 8 notés.",
+    summary: (avg, max, maxNames, min, minNames) => `Moyenne : ${avg} / 5. Points forts (${max}) : ${maxNames}. Plus faible (${min}) : ${minNames}.`,
+    footer: "Artificial Inquiries — Exercice 13 — Projet WebCognitive"
+  },
+  en: {
+    subtitle: "Setting Up the Example: choose, assess and justify an exemplary work",
+    logout: "Log out",
+    connectedVia: "Connected via ",
+    loginTitle: "Log in",
+    loginIntro: "Choose how to log in. The data comes from the shared Omeka S.",
+    omekaLogin: "Omeka S login",
+    omekaHint: "Enter <b>your</b> Omeka API keys (in Omeka: <i>My account → API keys</i>). They stay in this tab and are erased when it closes.",
+    keyIdentity: "Key identity (key_identity)",
+    keyCredential: "Key credential (key_credential)",
+    login: "Log in",
+    checkingKeys: "Checking the keys with Omeka...",
+    casLogin: "CAS Paris 8 login",
+    casHint: "You will be redirected to the Paris 8 University CAS.",
+    githubLogin: "GitHub login",
+    githubHint: "You will be redirected to GitHub to authorise the application.",
+    googleLogin: "Google login",
+    googleHint: "You will be redirected to Google to choose your account.",
+    continue: "Continue",
+
+    surveyTitle: "Inquiry",
+    participantTitle: "Participant",
+    participantNew: "Participant created in Omeka at this login.",
+    participantFound: "Participant found in Omeka.",
+    currentSurvey: "Current inquiry",
+    chooseSurvey: "Choose an inquiry",
+    noSurvey: "— No inquiry yet: create one —",
+    newSurvey: "Or create a new inquiry (title optional)",
+    surveyPlaceholder: "Inquiry by … on …",
+    createSurvey: "Create inquiry",
+    surveyCreated: "Inquiry created and selected.",
+    surveyLoading: "Loading participant and inquiries...",
+    exercisesTitle: "Exercises of the current inquiry",
+    exercisesLegend: "✅ done in this inquiry · ⬜ to do · 🔗 related to exercise 13. Each card opens the exercise.",
+    exercisesCount: (done, total) => `${done} of ${total} exercise(s) done in this inquiry.`,
+    chooseSurveyFirst: "Choose or create an inquiry to see the exercises done and to do.",
+    statusDone: "✅ Done",
+    statusTodo: "⬜ To do",
+    statusRelated: "🔗 Related",
+    statusCurrent: "This exercise",
+    openExercise: "Open the exercise",
+    sourceCode: "Source code",
+    doneOn: "Session on ",
+
+    worksTitle: "Exemplary works in Omeka S",
+    worksIntro: "The exercise has three steps: Ex13 present the chosen work and its context, Ex13a assess it against 8 criteria and draw the radar graph, Ex13b explain why it is exemplary. Saving records the exercise 13 session in the current inquiry.",
+    reload: "Reload works",
+    loadingWorks: "Loading works from Omeka S...",
+    loadedWorks: n => `Connected to Omeka S. Works loaded: ${n}.`,
+    loadError: "Could not load the works: ",
+    listTitle: "List of works",
+    listHint: "To add a work, scroll down to the Ex13 form below the list.",
+    works: n => n + (n > 1 ? " works" : " work"),
+    noWork: "No exemplary work found.",
+    unavailable: "Unavailable",
+
+    addWork: "Add an exemplary work",
+    editWork: t => "Edit: " + t,
+    ex13Intro: "Present the chosen work and the genre of professional writing it belongs to.",
+    fTitle: "Title of the work *",
+    fGenre: "Genre / type of professional document",
+    fDomain: "Professional field",
+    fContext: "Context and description",
+    fUrl: "Reference URL",
+    fTask: "My task is…",
+    phTitle: "E.g. Wikipedia",
+    phGenre: "E.g. collaborative encyclopedia article",
+    phDomain: "E.g. documentation and information mediation",
+    phContext: "In what context is this type of document produced? For whom? Why did you choose it?",
+    phTask: "Which professional task does this work help me accomplish?",
+    phNotes: "What the radar shows: strengths, weaknesses, remarks…",
+    example: "Fill in with the Wikipedia example",
+    exampleLoaded: "Wikipedia example loaded: read and adapt each field before saving.",
+    ex13aIntro: "Evaluate this type of document against each criterion, from 1 to 5. The radar graph updates live.",
+    ex13bIntro: "Reflect on why your exemplary work stands out by filling in the 8 blanks. The paragraph is built below.",
+    paragraphTitle: "Resulting paragraph",
+    save: "Save the work",
+    saveEdit: "Save changes",
+    cancelEdit: "Cancel editing",
+    titleRequired: "The title is required.",
+    missingScores: names => "Ex13a: a score is missing for " + names + ".",
+    needSurvey: "First choose or create an inquiry (top of the page).",
+    saved: "Work and Ex13 assessment saved in Omeka S, session added to the current inquiry.",
+    savedLocal: "Work saved in Omeka S. Warning: the Worker did not save the Ex13a/b assessment in Omeka, it is kept in this browser for now.",
+    deleted: "Work deleted from Omeka S.",
+    confirmDelete: (t, id) => `Delete "${t}" (id ${id})? This cannot be undone.`,
+    error: "Error: ",
+    edit: "Edit",
+    delete: "Delete",
+    genre: "Genre of document",
+    domain: "Professional field",
+    context: "Context",
+    task: "My task is",
+    notSet: "Not provided",
+    reference: "Open the reference",
+    badgeOmeka: "Ex13a/b assessment",
+    badgeLocal: "Assessment (local copy)",
+    scoresTitle: "Ex13a — Scores for the 8 criteria",
+    whyTitle: "Ex13b — Why this work is exemplary",
+    noEval: "No Ex13a / Ex13b assessment yet for this work. Click “Edit” to add one.",
+    omekaId: "Omeka S id: ",
+    chooseScore: "Choose a score for each criterion.",
+    scoredCount: n => n + " of 8 criteria scored.",
+    summary: (avg, max, maxNames, min, minNames) => `Average: ${avg} / 5. Strengths (${max}): ${maxNames}. Weakest (${min}): ${minNames}.`,
+    footer: "Artificial Inquiries — Exercise 13 — WebCognitive project"
   }
 };
 
-const $ = id => document.getElementById(id);
+let lang = (() => {
+  try { const l = localStorage.getItem(LANG_KEY); if (l === "fr" || l === "en") return l; } catch (_) {}
+  return "fr";
+})();
+
+function t(key, ...args) {
+  const v = (I18N[lang] && I18N[lang][key]) ?? I18N.fr[key];
+  return typeof v === "function" ? v(...args) : v;
+}
+
+// Les 8 critères de l'Ex13a : nom anglais du modèle, traduction française
+const CRITERIA = [
+  { key: "frequency", name: "Frequency", fr: "Fréquence",
+    q: { en: "How often is this type of text produced or encountered in your profession?",
+         fr: "À quelle fréquence ce type de texte est-il produit ou rencontré dans votre profession ?" },
+    low: { en: "exceptionally", fr: "exceptionnellement" }, high: { en: "routinely", fr: "de façon routinière" } },
+  { key: "professionalStakes", name: "Professional Stakes", fr: "Enjeux professionnels",
+    q: { en: "How significant are the consequences of success or failure of this type of text for your professional reputation?",
+         fr: "Quelle est l'importance des conséquences d'une réussite ou d'un échec de ce type de texte pour votre réputation professionnelle ?" },
+    low: { en: "low impact", fr: "impact faible" }, high: { en: "critical", fr: "critique" } },
+  { key: "expertiseRequired", name: "Expertise Required", fr: "Expertise requise",
+    q: { en: "Does the exemplary work require specialised knowledge or skills?",
+         fr: "Le travail exemplaire demande-t-il des connaissances ou des compétences spécialisées ?" },
+    low: { en: "basic knowledge", fr: "connaissances de base" }, high: { en: "high level of specialisation", fr: "haut niveau de spécialisation" } },
+  { key: "effortResources", name: "Effort and Resources", fr: "Effort et ressources",
+    q: { en: "How resource-intensive is the production of this type of text (time, effort, tools)?",
+         fr: "Quelles ressources la production de ce type de texte demande-t-elle (temps, effort, outils) ?" },
+    low: { en: "minimal effort", fr: "effort minimal" }, high: { en: "significant investment", fr: "investissement important" } },
+  { key: "collaboration", name: "Collaboration", fr: "Collaboration",
+    q: { en: "How collaborative is the writing of such a text?",
+         fr: "À quel point l'écriture d'un tel texte est-elle collaborative ?" },
+    low: { en: "independent", fr: "individuelle" }, high: { en: "highly collaborative", fr: "très collaborative" } },
+  { key: "errorTolerance", name: "Error Tolerance", fr: "Tolérance à l'erreur",
+    q: { en: "How critical is it for this type of document to be perfect, meaning no errors?",
+         fr: "À quel point est-il essentiel que ce type de document soit parfait, c'est-à-dire sans erreur ?" },
+    low: { en: "tolerates errors", fr: "tolère les erreurs" }, high: { en: "no room for error", fr: "aucune marge d'erreur" } },
+  { key: "standardisation", name: "Standardisation", fr: "Standardisation",
+    q: { en: "How standardised is this type of text?",
+         fr: "À quel point ce type de texte est-il standardisé ?" },
+    low: { en: "highly context-dependent", fr: "très dépendant du contexte" }, high: { en: "highly standardised", fr: "très standardisé" } },
+  { key: "professionalPride", name: "Professional Pride", fr: "Fierté professionnelle",
+    q: { en: "How much does this type of document contribute to a sense of professional accomplishment?",
+         fr: "Dans quelle mesure ce type de document contribue-t-il à un sentiment d'accomplissement professionnel ?" },
+    low: { en: "low level of pride", fr: "faible fierté" }, high: { en: "high level of pride", fr: "grande fierté" } }
+];
+
+const critName = c => lang === "fr" ? c.fr : c.name;
+
+// Les 8 blancs de l'Ex13b : début de phrase et aide, en anglais (livre) et en français
+const BLANKS = [
+  { key: "primaryContribution",
+    before: { en: "This work is exemplary because it", fr: "Ce travail est exemplaire parce qu'il" },
+    hint: { en: "Primary contribution", fr: "Contribution principale" } },
+  { key: "professionalField",
+    before: { en: ", which is crucial in the field of", fr: ", ce qui est essentiel dans le domaine de" },
+    hint: { en: "Profession / discipline", fr: "Profession / discipline" } },
+  { key: "problemChallenge",
+    before: { en: ". It addresses", fr: ". Il répond à" },
+    hint: { en: "Specific problem or challenge", fr: "Problème ou défi précis" } },
+  { key: "distinctiveSolution",
+    before: { en: ", offering", fr: ", en proposant" },
+    hint: { en: "Unique solution or perspective", fr: "Solution ou perspective originale" } },
+  { key: "distinctiveQuality",
+    before: { en: ". The work stands out due to its", fr: ". Ce travail se distingue par" },
+    hint: { en: "Distinctive quality", fr: "Qualité distinctive" } },
+  { key: "professionalValues",
+    before: { en: " and reflects", fr: " et reflète" },
+    hint: { en: "Some professional values or standards", fr: "Valeurs ou normes professionnelles" } },
+  { key: "aspectToEmulate",
+    before: { en: ". What I would most like to emulate from this work is", fr: ". Ce que j'aimerais le plus reproduire de ce travail, c'est" },
+    hint: { en: "Aspect to emulate", fr: "Aspect à imiter" } },
+  { key: "alignment",
+    before: { en: ", as it aligns with", fr: ", car cela rejoint" },
+    hint: { en: "Reason it resonates with your goals or practices", fr: "Pourquoi cela rejoint mes objectifs ou mes pratiques" } }
+];
+
+const EXAMPLE = {
+  fr: {
+    title: "Wikipédia",
+    genre: "Article encyclopédique collaboratif",
+    domain: "Documentation et médiation de l'information",
+    description: "Wikipédia est une encyclopédie en ligne, gratuite et multilingue, rédigée et corrigée par ses contributeurs. Chaque article suit des règles communes (neutralité, vérifiabilité, sources) et garde l'historique de toutes ses modifications.",
+    task: "Produire une documentation claire, sourcée et réutilisable, que d'autres personnes peuvent compléter et corriger.",
+    notes: "Profil d'un document très fréquent, très collaboratif et exigeant sur la fiabilité, mais accessible : l'expertise requise est la note la plus basse.",
+    blanks: {
+      primaryContribution: "rend accessible à tous un savoir encyclopédique gratuit et mis à jour en continu",
+      professionalField: "la documentation et de la médiation de l'information",
+      problemChallenge: "la diffusion de connaissances fiables à grande échelle",
+      distinctiveSolution: "un modèle d'écriture ouvert, où chacun peut contribuer, corriger et discuter les contenus",
+      distinctiveQuality: "sa traçabilité : l'historique des modifications et les pages de discussion sont publics",
+      professionalValues: "des valeurs comme la neutralité, la vérifiabilité, la transparence et l'amélioration continue",
+      aspectToEmulate: "sa manière de structurer l'information et de documenter chaque contribution",
+      alignment: "mon objectif de produire une documentation compréhensible, vérifiable et réutilisable"
+    }
+  },
+  en: {
+    title: "Wikipedia",
+    genre: "Collaborative encyclopedia article",
+    domain: "Documentation and information mediation",
+    description: "Wikipedia is a free, multilingual online encyclopedia written and corrected by its contributors. Every article follows shared rules (neutrality, verifiability, sources) and keeps the history of all its changes.",
+    task: "Producing clear, sourced and reusable documentation that other people can complete and correct.",
+    notes: "Profile of a very frequent, highly collaborative document with high reliability standards, yet accessible: expertise required is the lowest score.",
+    blanks: {
+      primaryContribution: "makes free, continuously updated encyclopedic knowledge accessible to everyone",
+      professionalField: "documentation and information mediation",
+      problemChallenge: "the large-scale dissemination of reliable knowledge",
+      distinctiveSolution: "an open writing model where anyone can contribute, correct and discuss content",
+      distinctiveQuality: "traceability: the edit history and talk pages are public",
+      professionalValues: "values such as neutrality, verifiability, transparency and continuous improvement",
+      aspectToEmulate: "the way it structures information and documents every contribution",
+      alignment: "my goal of producing understandable, verifiable and reusable documentation"
+    }
+  },
+  common: {
+    url: "https://fr.wikipedia.org",
+    scores: { frequency: 5, professionalStakes: 4, expertiseRequired: 3, effortResources: 4, collaboration: 5, errorTolerance: 5, standardisation: 4, professionalPride: 4 }
+  }
+};
+
 const list = $("work-list");
 const message = $("message");
 const counter = $("counter");
 const reloadButton = $("reload-button");
 const form = $("work-form");
-const formTitle = $("form-title");
 const saveButton = $("save-button");
 const cancelButton = $("cancel-button");
 let editingId = null;
+let editingTitle = "";
+let lastItems = [];
+let lastExercises = null;
 
 
 // =====================================================
-// CONSTRUCTION DU FORMULAIRE EX13A ET EX13B
+// LANGUE
+// =====================================================
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("title").placeholder = t("phTitle");
+  $("genre").placeholder = t("phGenre");
+  $("domain").placeholder = t("phDomain");
+  $("description").placeholder = t("phContext");
+  $("task").placeholder = t("phTask");
+  $("notes").placeholder = t("phNotes");
+  $("survey-title").placeholder = t("surveyPlaceholder");
+  updateFormTitle();
+  buildCriteria();
+  buildBlanks();
+  updatePreviews();
+  showLoggedIn(!$("app").hidden);
+  renderSurveyOptions();
+  if (lastExercises) renderExercises(lastExercises);
+  if (lastItems.length || !$("app").hidden) renderWorks(lastItems);
+}
+
+document.querySelectorAll("[data-lang]").forEach(b => {
+  b.addEventListener("click", () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    applyLanguage();
+  });
+});
+
+
+// =====================================================
+// FORMULAIRE EX13A ET EX13B
 // =====================================================
 
 function buildCriteria() {
+  const scores = getScores();
   const box = $("criteria");
+  box.replaceChildren();
   CRITERIA.forEach(c => {
     const div = document.createElement("div");
     div.className = "criterion";
-    div.innerHTML = `
-      <div class="criterion-name"></div>
-      <div class="criterion-question"></div>
-      <div class="scale" role="radiogroup"></div>`;
-    div.querySelector(".criterion-name").textContent = c.name + " — " + c.fr;
-    div.querySelector(".criterion-question").textContent = c.question;
-    const scale = div.querySelector(".scale");
-    scale.setAttribute("aria-label", c.name);
-    addText(scale, "span", "1 : " + c.low);
+    addText(div, "div", lang === "fr" ? c.name + " — " + c.fr : c.name).className = "criterion-name";
+    addText(div, "div", c.q[lang]).className = "criterion-question";
+    const scale = document.createElement("div");
+    scale.className = "scale";
+    scale.setAttribute("role", "radiogroup");
+    scale.setAttribute("aria-label", critName(c));
+    addText(scale, "span", "1 : " + c.low[lang]);
     for (let v = 1; v <= 5; v++) {
       const label = document.createElement("label");
-      label.title = c.name + " : " + v;
+      label.title = critName(c) + " : " + v;
       const input = document.createElement("input");
       input.type = "radio"; input.name = "score-" + c.key; input.value = v;
+      input.checked = scores[c.key] === v;
       input.addEventListener("change", updatePreviews);
       label.append(input, document.createTextNode(v));
       scale.appendChild(label);
     }
-    addText(scale, "span", "5 : " + c.high);
+    addText(scale, "span", "5 : " + c.high[lang]);
+    div.appendChild(scale);
     box.appendChild(div);
   });
 }
 
 function buildBlanks() {
+  const values = getBlanks();
   const box = $("blanks");
+  box.replaceChildren();
   BLANKS.forEach((b, i) => {
     const div = document.createElement("div");
     div.className = "blank";
-    const num = addText(div, "div", String(i + 1));
-    num.className = "blank-num";
+    addText(div, "div", String(i + 1)).className = "blank-num";
     const field = document.createElement("div");
     const label = document.createElement("label");
     label.htmlFor = "blank-" + b.key;
-    label.textContent = "« " + b.before.replace(/^[,.\s]+/, "") + " … »";
-    const hint = addText(field, "span", "");
+    label.textContent = "« " + b.before[lang].replace(/^[,.\s]+/, "") + " … »";
+    field.appendChild(label);
+    const hint = addText(field, "span", lang === "fr" ? b.hint.fr + " — " + b.hint.en : b.hint.en);
+    hint.className = "hint";
     const textarea = document.createElement("textarea");
     textarea.id = "blank-" + b.key;
+    textarea.value = values[b.key] || "";
     textarea.addEventListener("input", updatePreviews);
-    field.prepend(label);
-    hint.className = "hint"; hint.textContent = b.hint;
     field.appendChild(textarea);
     div.appendChild(field);
     box.appendChild(div);
@@ -391,33 +761,29 @@ function setScores(scores = {}) {
 
 function getBlanks() {
   const blanks = {};
-  BLANKS.forEach(b => { blanks[b.key] = $("blank-" + b.key).value.trim(); });
+  BLANKS.forEach(b => { const el = $("blank-" + b.key); blanks[b.key] = el ? el.value.trim() : ""; });
   return blanks;
 }
 
 function setBlanks(blanks = {}) {
-  BLANKS.forEach(b => { $("blank-" + b.key).value = blanks[b.key] || ""; });
+  BLANKS.forEach(b => { const el = $("blank-" + b.key); if (el) el.value = blanks[b.key] || ""; });
 }
 
-// Assemble le paragraphe de l'Ex13b (texte brut)
-function buildParagraphText(blanks) {
+function buildParagraphText(blanks, l = lang) {
   let text = "";
-  BLANKS.forEach((b, i) => {
-    text += b.before + " " + (blanks[b.key] || "[" + (i + 1) + "]");
-  });
+  BLANKS.forEach((b, i) => { text += b.before[l] + " " + (blanks[b.key] || "[" + (i + 1) + "]"); });
   return text.trim() + ".";
 }
 
-// Affiche le paragraphe avec les blancs surlignés (sans HTML injecté)
 function renderParagraph(container, blanks) {
   container.replaceChildren();
   BLANKS.forEach((b, i) => {
-    container.appendChild(document.createTextNode(b.before + " "));
+    container.appendChild(document.createTextNode(b.before[lang] + " "));
     const mark = document.createElement("mark");
     if (blanks[b.key]) {
       mark.textContent = blanks[b.key];
     } else {
-      mark.textContent = "[" + (i + 1) + "] " + b.hint.split(" — ")[0];
+      mark.textContent = "[" + (i + 1) + "] " + b.hint[lang];
       mark.className = "empty";
     }
     container.appendChild(mark);
@@ -427,19 +793,18 @@ function renderParagraph(container, blanks) {
 
 function radarSummary(scores) {
   const filled = CRITERIA.filter(c => scores[c.key]);
-  if (!filled.length) return "Choisis une note pour chaque critère.";
-  if (filled.length < CRITERIA.length) return filled.length + " critère(s) sur 8 notés.";
+  if (!filled.length) return t("chooseScore");
+  if (filled.length < CRITERIA.length) return t("scoredCount", filled.length);
   const values = CRITERIA.map(c => scores[c.key]);
   const max = Math.max(...values), min = Math.min(...values);
-  const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  const names = v => CRITERIA.filter(c => scores[c.key] === v).map(c => c.name).join(", ");
-  return "Moyenne : " + avg.toFixed(1).replace(".", ",") + " / 5. Points forts (" + max + ") : " + names(max) +
-    ". Plus faible (" + min + ") : " + names(min) + ".";
+  const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+  const names = v => CRITERIA.filter(c => scores[c.key] === v).map(critName).join(", ");
+  return t("summary", lang === "fr" ? avg.replace(".", ",") : avg, max, names(max), min, names(min));
 }
 
 function updatePreviews() {
   const scores = getScores();
-  $("radar-preview").replaceChildren(drawRadar(scores, 420, true));
+  $("radar-preview").replaceChildren(drawRadar(scores, 420));
   $("radar-summary").textContent = radarSummary(scores);
   renderParagraph($("paragraph-preview"), getBlanks());
 }
@@ -449,17 +814,16 @@ function updatePreviews() {
 // GRAPHIQUE RADAR (SVG)
 // =====================================================
 
-function drawRadar(scores, size = 420, withLabels = true) {
+function drawRadar(scores, size = 420) {
   const NS = "http://www.w3.org/2000/svg";
-  const padX = withLabels ? (size < 350 ? 235 : 190) : 20, padY = withLabels ? 45 : 20;
+  const padX = size < 350 ? 235 : 190, padY = 45;
   const width = size + padX * 2, height = size + padY * 2;
   const cx = width / 2, cy = height / 2, r = size / 2;
   const n = CRITERIA.length;
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "Graphique radar : " +
-    CRITERIA.map(c => c.name + " " + (scores[c.key] || "non noté")).join(", "));
+  svg.setAttribute("aria-label", "Radar : " + CRITERIA.map(c => critName(c) + " " + (scores[c.key] || "—")).join(", "));
 
   const point = (i, value) => {
     const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -472,27 +836,20 @@ function drawRadar(scores, size = 420, withLabels = true) {
     return e;
   };
 
-  // Grille : octogones 1 à 5
   for (let level = 1; level <= 5; level++) {
     const pts = CRITERIA.map((_, i) => point(i, level).join(",")).join(" ");
     el("polygon", { points: pts, fill: "none", stroke: level === 5 ? "#94a3b8" : "#e2e8f0", "stroke-width": level === 5 ? 2 : 1 });
-    if (withLabels) {
-      const [x, y] = point(0, level);
-      el("text", { x: x + 6, y: y + 4, "font-size": 13, fill: "#94a3b8" }).textContent = level;
-    }
+    const [x, y] = point(0, level);
+    el("text", { x: x + 6, y: y + 4, "font-size": 13, fill: "#94a3b8" }).textContent = level;
   }
-  // Axes et libellés
   CRITERIA.forEach((c, i) => {
     const [x, y] = point(i, 5);
     el("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: "#e2e8f0" });
-    if (withLabels) {
-      const [lx, ly] = point(i, 5.4);
-      const anchor = Math.abs(lx - cx) < 5 ? "middle" : (lx > cx ? "start" : "end");
-      const t = el("text", { x: lx, y: ly + 5, "font-size": size < 350 ? 20 : 17, fill: "#253b63", "text-anchor": anchor });
-      t.textContent = c.name + (scores[c.key] ? " (" + scores[c.key] + ")" : "");
-    }
+    const [lx, ly] = point(i, 5.4);
+    const anchor = Math.abs(lx - cx) < 5 ? "middle" : (lx > cx ? "start" : "end");
+    el("text", { x: lx, y: ly + 5, "font-size": size < 350 ? 20 : 17, fill: "#253b63", "text-anchor": anchor })
+      .textContent = critName(c) + (scores[c.key] ? " (" + scores[c.key] + ")" : "");
   });
-  // Polygone des notes
   const filled = CRITERIA.every(c => scores[c.key]);
   const pts = CRITERIA.map((c, i) => point(i, scores[c.key] || 0).join(",")).join(" ");
   el("polygon", { points: pts, fill: "#253b63", "fill-opacity": filled ? 0.25 : 0.12, stroke: "#253b63", "stroke-width": 3, "stroke-linejoin": "round" });
@@ -506,22 +863,17 @@ function drawRadar(scores, size = 420, withLabels = true) {
 
 
 // =====================================================
-// CONNEXION UTILISATEUR
-//  - Omeka : clés API personnelles
-//  - CAS Paris 8, GitHub, Google : session signée par le Worker
+// CONNEXION
 // =====================================================
 
-const WORKER_BASE = API_URL.replace(/\/$/, "");
-
 function getSession() {
-  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY)); }
-  catch (_) { return null; }
+  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY)); } catch (_) { return null; }
 }
 function saveSession(session) {
   try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
 }
 function clearSession() {
-  try { sessionStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  try { sessionStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(SURVEY_KEY); } catch (_) {}
 }
 
 function decodeToken(token) {
@@ -538,13 +890,14 @@ function showLoggedIn(isLoggedIn) {
   $("app").hidden = !isLoggedIn;
   $("user-bar").hidden = !isLoggedIn;
   const session = getSession();
-  $("user-label").textContent = session ? "Connectée via " + session.label : "";
+  $("user-label").textContent = session ? t("connectedVia") + session.label : "";
 }
 
 function logout(text = "") {
   clearSession();
   resetForm();
   list.replaceChildren();
+  lastItems = []; lastExercises = null; surveys = [];
   showLoggedIn(false);
   $("login-message").className = "message" + (text ? " error" : "");
   $("login-message").textContent = text;
@@ -553,9 +906,7 @@ function logout(text = "") {
 document.querySelectorAll(".method").forEach(button => {
   button.addEventListener("click", () => {
     document.querySelectorAll(".method").forEach(b => b.classList.toggle("on", b === button));
-    ["omeka", "cas", "github", "google"].forEach(m => {
-      $("panel-" + m).hidden = m !== button.dataset.method;
-    });
+    ["omeka", "cas", "github", "google"].forEach(m => { $("panel-" + m).hidden = m !== button.dataset.method; });
     $("login-message").textContent = "";
   });
 });
@@ -575,12 +926,13 @@ $("login-form").addEventListener("submit", async event => {
   const loginButton = $("login-button");
   loginButton.disabled = true;
   $("login-message").className = "message";
-  $("login-message").textContent = "Vérification des clés auprès d'Omeka...";
+  $("login-message").textContent = t("checkingKeys");
   const ok = await loadWorks();
   loginButton.disabled = false;
   if (ok) {
     $("login-form").reset();
     showLoggedIn(true);
+    loadSurvey();
   }
 });
 
@@ -594,11 +946,7 @@ function readLoginReturn() {
   history.replaceState(null, "", location.pathname + location.search);
   if (token) {
     const info = decodeToken(token);
-    saveSession({
-      type: "token",
-      token,
-      label: (info.provider || "service externe") + (info.name ? " (" + info.name + ")" : "")
-    });
+    saveSession({ type: "token", token, label: (info.provider || "?") + (info.name ? " (" + info.name + ")" : "") });
   } else {
     clearSession();
     $("login-message").className = "message error";
@@ -611,7 +959,7 @@ function readLoginReturn() {
 // APPEL AU WORKER
 // =====================================================
 
-async function apiRequest(method, data = null) {
+async function apiRequest(method, data = null, path = "") {
   const session = getSession();
   if (!session) throw Object.assign(new Error("Connexion requise."), { status: 401 });
 
@@ -626,7 +974,7 @@ async function apiRequest(method, data = null) {
   const options = { method, headers, cache: "no-store" };
   if (data !== null) options.body = JSON.stringify(data);
 
-  const response = await fetch(API_URL, options);
+  const response = await fetch(WORKER_BASE + "/" + path.replace(/^\//, ""), options);
   let result;
   try { result = await response.json(); }
   catch (_) { throw new Error("Réponse invalide du serveur Cloudflare."); }
@@ -636,6 +984,159 @@ async function apiRequest(method, data = null) {
   }
   return result;
 }
+
+
+// =====================================================
+// ENQUÊTE : participant, enquête en cours, exercices
+// =====================================================
+
+let surveys = [];
+let participant = null;
+
+function currentSurvey() {
+  try { return Number(sessionStorage.getItem(SURVEY_KEY)) || null; } catch (_) { return null; }
+}
+function setCurrentSurvey(id) {
+  try {
+    if (id) sessionStorage.setItem(SURVEY_KEY, String(id));
+    else sessionStorage.removeItem(SURVEY_KEY);
+  } catch (_) {}
+}
+
+function setSurveyMessage(text, type = "") {
+  $("survey-message").className = "message " + type;
+  $("survey-message").textContent = text;
+}
+
+function renderParticipant() {
+  const box = $("participant-box");
+  box.replaceChildren();
+  if (!participant) return;
+  addText(box, "b", participant.title);
+  addText(box, "div", t("omekaId") + participant.id).className = "hint";
+  addText(box, "div", participant.created ? t("participantNew") : t("participantFound")).className = "hint";
+}
+
+function renderSurveyOptions() {
+  const select = $("survey-select");
+  select.replaceChildren();
+  if (!surveys.length) {
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = t("noSurvey");
+    select.appendChild(o);
+    return;
+  }
+  surveys.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.id; o.textContent = s.title + " (#" + s.id + ")";
+    select.appendChild(o);
+  });
+  select.value = String(currentSurvey() || "");
+}
+
+async function loadSurvey() {
+  setSurveyMessage(t("surveyLoading"));
+  try {
+    const result = await apiRequest("GET", null, "session");
+    participant = result.participant;
+    surveys = result.enquetes || [];
+    // Enquête en cours : celle de la session si elle existe encore, sinon la plus récente
+    if (!surveys.some(s => s.id === currentSurvey())) setCurrentSurvey(surveys[0] ? surveys[0].id : null);
+    renderParticipant();
+    renderSurveyOptions();
+    setSurveyMessage("");
+    await loadExercises();
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  }
+}
+
+async function loadExercises() {
+  const id = currentSurvey();
+  if (!id) {
+    lastExercises = null;
+    $("exercise-list").replaceChildren();
+    $("exercise-counter").textContent = t("chooseSurveyFirst");
+    return;
+  }
+  try {
+    const result = await apiRequest("GET", null, "exercices?enquete=" + id);
+    lastExercises = result.exercises || [];
+    renderExercises(lastExercises);
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  }
+}
+
+function exerciseTitle(ex) {
+  return ex.titre[lang] || ex.titre.en || ex.titre.fr || "";
+}
+
+function safeLink(url) {
+  try {
+    const u = new URL(url);
+    return ["http:", "https:"].includes(u.protocol) ? u.href : "";
+  } catch (_) { return ""; }
+}
+
+function renderExercises(exercises) {
+  const box = $("exercise-list");
+  box.replaceChildren();
+  const done = exercises.filter(e => e.done).length;
+  $("exercise-counter").textContent = t("exercisesCount", done, exercises.length);
+  // Ordre : cet exercice, puis les exercices liés, puis les autres
+  const rank = e => e.current ? 0 : e.related ? 1 : 2;
+  [...exercises].sort((a, b) => rank(a) - rank(b)).forEach(ex => {
+    const card = document.createElement("div");
+    card.className = "exercise" + (ex.done ? " done" : "") + (ex.current ? " current" : "");
+    addText(card, "div", ex.title).className = "num";
+    const title = exerciseTitle(ex);
+    if (title) addText(card, "div", title);
+    if (ex.editor) addText(card, "div", ex.editor).className = "hint";
+    const statuses = document.createElement("div");
+    const s1 = addText(statuses, "span", ex.done ? t("statusDone") : t("statusTodo"));
+    s1.className = "status " + (ex.done ? "done" : "todo");
+    if (ex.current) addText(statuses, "span", t("statusCurrent")).className = "status current";
+    if (ex.related) addText(statuses, "span", t("statusRelated")).className = "status related";
+    card.appendChild(statuses);
+    if (ex.done && ex.done.date) addText(card, "div", t("doneOn") + ex.done.date).className = "hint";
+    const href = safeLink(ex.url);
+    if (href) {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = t("openExercise") + " ↗";
+      card.appendChild(a);
+    }
+    box.appendChild(card);
+  });
+}
+
+$("survey-select").addEventListener("change", () => {
+  setCurrentSurvey(Number($("survey-select").value) || null);
+  setSurveyMessage("");
+  loadExercises();
+});
+
+$("survey-create").addEventListener("click", async () => {
+  const button = $("survey-create");
+  button.disabled = true;
+  try {
+    const result = await apiRequest("POST", { title: $("survey-title").value.trim() }, "enquetes");
+    $("survey-title").value = "";
+    surveys.unshift(result.enquete);
+    setCurrentSurvey(result.enquete.id);
+    renderSurveyOptions();
+    setSurveyMessage(t("surveyCreated"), "success");
+    await loadExercises();
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+});
 
 
 // =====================================================
@@ -649,14 +1150,12 @@ function getValue(item, property) {
 }
 
 function readLocalEx13() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_EX13_KEY)) || {}; }
-  catch (_) { return {}; }
+  try { return JSON.parse(localStorage.getItem(LOCAL_EX13_KEY)) || {}; } catch (_) { return {}; }
 }
 function writeLocalEx13(all) {
   try { localStorage.setItem(LOCAL_EX13_KEY, JSON.stringify(all)); } catch (_) {}
 }
 
-// Renvoie { data, source: "omeka" | "local" } ou null
 function getEx13(item) {
   const raw = getValue(item, EX13_PROPERTY);
   if (raw) {
@@ -669,21 +1168,17 @@ function getEx13(item) {
   return local ? { data: local, source: "local" } : null;
 }
 
-// Si Omeka n'a pas gardé l'évaluation, on la garde dans ce navigateur
 function keepLocalCopyIfNeeded(items, pending) {
   if (!pending) return false;
   let target = null;
   if (pending.id !== null) {
     target = items.find(i => i["o:id"] === pending.id);
   } else {
-    target = items
-      .filter(i => (i["o:title"] || "") === pending.title)
-      .sort((a, b) => b["o:id"] - a["o:id"])[0];
+    target = items.filter(i => (i["o:title"] || "") === pending.title).sort((a, b) => b["o:id"] - a["o:id"])[0];
   }
   if (!target) return false;
   const all = readLocalEx13();
-  const savedInOmeka = !!getValue(target, EX13_PROPERTY);
-  if (savedInOmeka) {
+  if (getValue(target, EX13_PROPERTY)) {
     delete all[target["o:id"]];
     writeLocalEx13(all);
     return false;
@@ -703,6 +1198,11 @@ function setMessage(text, type = "") {
   message.textContent = text;
 }
 
+function setFormMessage(text, type = "") {
+  $("form-message").className = "message " + type;
+  $("form-message").textContent = text;
+}
+
 function addText(parent, tag, text) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -712,16 +1212,16 @@ function addText(parent, tag, text) {
 
 function addField(parent, label, value) {
   const p = document.createElement("p");
-  const b = addText(p, "b", label + " : ");
-  p.appendChild(document.createTextNode(value || "Non renseigné"));
+  addText(p, "b", label + " : ");
+  p.appendChild(document.createTextNode(value || t("notSet")));
   parent.appendChild(p);
   return p;
 }
 
 function renderWorks(items) {
   list.replaceChildren();
-  counter.textContent = items.length + (items.length > 1 ? " travaux" : " travail");
-  if (!items.length) { addText(list, "p", "Aucun travail exemplaire trouvé."); return; }
+  counter.textContent = t("works", items.length);
+  if (!items.length) { addText(list, "p", t("noWork")); return; }
 
   items.forEach(item => {
     const ex13 = getEx13(item);
@@ -729,9 +1229,9 @@ function renderWorks(items) {
 
     const article = document.createElement("article");
     article.className = "item";
-    const h3 = addText(article, "h3", item["o:title"] || "Sans titre");
+    const h3 = addText(article, "h3", item["o:title"] || "—");
     if (ex13) {
-      const badge = addText(h3, "span", ex13.source === "omeka" ? "Évaluation Ex13a/b" : "Évaluation (copie locale)");
+      const badge = addText(h3, "span", ex13.source === "omeka" ? t("badgeOmeka") : t("badgeLocal"));
       badge.className = "badge" + (ex13.source === "local" ? " local" : "");
     }
 
@@ -740,34 +1240,28 @@ function renderWorks(items) {
     const left = document.createElement("div");
     const right = document.createElement("div");
 
-    if (data && data.genre) addField(left, "Genre de document", data.genre);
-    addField(left, "Domaine professionnel", getValue(item, DOMAIN_PROPERTY));
-    addField(left, "Contexte", getValue(item, "dcterms:description"));
-    if (data && data.task) addField(left, "My task is", data.task);
+    if (data && data.genre) addField(left, t("genre"), data.genre);
+    addField(left, t("domain"), getValue(item, DOMAIN_PROPERTY));
+    addField(left, t("context"), getValue(item, "dcterms:description"));
+    if (data && data.task) addField(left, t("task"), data.task);
 
-    const url = getValue(item, URL_PROPERTY);
-    if (url) {
-      try {
-        const parsed = new URL(url);
-        if (["http:", "https:"].includes(parsed.protocol)) {
-          const link = document.createElement("a");
-          link.href = parsed.href; link.target = "_blank"; link.rel = "noopener noreferrer";
-          link.textContent = "Consulter la référence";
-          left.appendChild(link);
-        }
-      } catch (_) { addField(left, "URL", url); }
+    const href = safeLink(getValue(item, URL_PROPERTY));
+    if (href) {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = t("reference");
+      left.appendChild(a);
     }
 
     if (data) {
-      // Ex13a
       const d1 = document.createElement("details");
       d1.open = true;
-      addText(d1, "summary", "Ex13a — Notes des 8 critères");
+      addText(d1, "summary", t("scoresTitle"));
       const table = document.createElement("table");
       table.className = "scores";
       CRITERIA.forEach(c => {
         const tr = document.createElement("tr");
-        addText(tr, "td", c.name);
+        addText(tr, "td", critName(c));
         addText(tr, "td", data.scores && data.scores[c.key] ? data.scores[c.key] + " / 5" : "—");
         table.appendChild(tr);
       });
@@ -775,32 +1269,30 @@ function renderWorks(items) {
       if (data.notes) addField(d1, "Notes", data.notes);
       left.appendChild(d1);
 
-      // Ex13b
       const d2 = document.createElement("details");
-      addText(d2, "summary", "Ex13b — Pourquoi ce travail est exemplaire");
+      addText(d2, "summary", t("whyTitle"));
       const para = document.createElement("div");
       para.className = "paragraph";
       renderParagraph(para, data.blanks || {});
       d2.appendChild(para);
       left.appendChild(d2);
 
-      right.appendChild(drawRadar(data.scores || {}, 300, true));
+      right.appendChild(drawRadar(data.scores || {}, 300));
     } else {
-      const p = addText(left, "p", "Pas encore d'évaluation Ex13a / Ex13b pour ce travail. Clique sur « Modifier » pour l'ajouter.");
-      p.className = "hint";
+      addText(left, "p", t("noEval")).className = "hint";
     }
 
-    addText(left, "p", "Identifiant Omeka S : " + item["o:id"]).className = "hint";
+    addText(left, "p", t("omekaId") + item["o:id"]).className = "hint";
     grid.append(left, right);
     article.appendChild(grid);
 
     const editButton = document.createElement("button");
-    editButton.type = "button"; editButton.className = "edit"; editButton.textContent = "Modifier";
+    editButton.type = "button"; editButton.className = "edit"; editButton.textContent = t("edit");
     editButton.addEventListener("click", () => startEditing(item));
     article.appendChild(editButton);
 
     const deleteButton = document.createElement("button");
-    deleteButton.type = "button"; deleteButton.className = "delete"; deleteButton.textContent = "Supprimer";
+    deleteButton.type = "button"; deleteButton.className = "delete"; deleteButton.textContent = t("delete");
     deleteButton.addEventListener("click", () => deleteWork(item));
     article.appendChild(deleteButton);
 
@@ -808,15 +1300,10 @@ function renderWorks(items) {
   });
 }
 
-function handleError(prefix, error) {
+function handleError(error) {
   if (error.status === 401) { logout(error.message); return; }
-  setFormMessage(prefix + error.message, "error");
-  setMessage(prefix + error.message, "error");
-}
-
-function setFormMessage(text, type = "") {
-  $("form-message").className = "message " + type;
-  $("form-message").textContent = text;
+  setFormMessage(t("error") + error.message, "error");
+  setMessage(t("error") + error.message, "error");
 }
 
 
@@ -824,27 +1311,23 @@ function setFormMessage(text, type = "") {
 // READ
 // =====================================================
 
-let lastItems = [];
-
 async function loadWorks(pending = null) {
   reloadButton.disabled = true;
-  setMessage("Chargement des travaux depuis Omeka S...");
+  setMessage(t("loadingWorks"));
   try {
     const result = await apiRequest("GET");
     if (!Array.isArray(result.items)) throw new Error("La liste des travaux est incorrecte.");
     lastItems = result.items;
     const usedLocal = keepLocalCopyIfNeeded(result.items, pending);
     renderWorks(result.items);
-    setMessage("Connexion à Omeka S réussie. Travaux chargés : " + result.items.length + ".", "success");
-    if (pending && !usedLocal) setMessage("Travail et évaluation Ex13 enregistrés dans Omeka S.", "success");
-    if (usedLocal) {
-      setMessage("Travail enregistré dans Omeka S. Attention : le Worker n'a pas encore enregistré les notes Ex13a et le paragraphe Ex13b dans Omeka, ils sont gardés dans ce navigateur pour l'instant.", "warning");
-    }
+    setMessage(t("loadedWorks", result.items.length), "success");
+    if (pending && !usedLocal) setMessage(t("saved"), "success");
+    if (usedLocal) setMessage(t("savedLocal"), "warning");
     return true;
   } catch (error) {
     if (error.status === 401 || $("app").hidden) { logout(error.message); return false; }
-    counter.textContent = "Indisponible";
-    setMessage("Impossible de charger les travaux : " + error.message, "error");
+    counter.textContent = t("unavailable");
+    setMessage(t("loadError") + error.message, "error");
     return false;
   } finally {
     reloadButton.disabled = false;
@@ -856,17 +1339,20 @@ async function loadWorks(pending = null) {
 // CREATE / UPDATE
 // =====================================================
 
+function updateFormTitle() {
+  $("form-title").textContent = editingId === null ? t("addWork") : t("editWork", editingTitle);
+  saveButton.textContent = editingId === null ? t("save") : t("saveEdit");
+}
+
 function resetForm() {
   editingId = null;
+  editingTitle = "";
   form.reset();
   setScores({});
   setBlanks({});
-  formTitle.replaceChildren();
-  formTitle.innerHTML = '<span class="step">Ex13</span>';
-  formTitle.appendChild(document.createTextNode("Ajouter un travail exemplaire"));
-  saveButton.textContent = "Enregistrer le travail";
   cancelButton.hidden = true;
   setFormMessage("");
+  updateFormTitle();
   updatePreviews();
 }
 
@@ -885,6 +1371,7 @@ function fillForm(values) {
 
 function startEditing(item) {
   editingId = item["o:id"];
+  editingTitle = item["o:title"] || "";
   const ex13 = getEx13(item);
   const data = ex13 ? ex13.data : {};
   fillForm({
@@ -895,23 +1382,35 @@ function startEditing(item) {
     genre: data.genre, task: data.task, notes: data.notes,
     scores: data.scores, blanks: data.blanks
   });
-  formTitle.replaceChildren();
-  formTitle.innerHTML = '<span class="step">Ex13</span>';
-  formTitle.appendChild(document.createTextNode("Modifier : " + (item["o:title"] || "travail")));
-  saveButton.textContent = "Enregistrer les modifications";
   cancelButton.hidden = false;
   setFormMessage("");
-  formTitle.scrollIntoView({ behavior: "smooth", block: "start" });
+  updateFormTitle();
+  $("form-title").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const scores = getScores();
   const blanks = getBlanks();
-  const missing = CRITERIA.filter(c => !scores[c.key]).map(c => c.name);
+  const missing = CRITERIA.filter(c => !scores[c.key]).map(critName);
+
+  const title = $("title").value.trim();
+  if (!title) { setFormMessage(t("titleRequired"), "error"); return; }
+  if (missing.length) {
+    setFormMessage(t("missingScores", missing.join(", ")), "error");
+    $("criteria").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const enquete = currentSurvey();
+  if (!enquete) {
+    setFormMessage(t("needSurvey"), "error");
+    $("survey-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
 
   const ex13 = {
-    version: 1,
+    version: 2,
+    lang,
     genre: $("genre").value.trim(),
     task: $("task").value.trim(),
     notes: $("notes").value.trim(),
@@ -922,41 +1421,31 @@ form.addEventListener("submit", async event => {
   };
 
   const data = {
-    title: $("title").value.trim(),
+    title,
     description: $("description").value.trim(),
     domain: $("domain").value.trim(),
     url: $("url").value.trim(),
-    // Champs de l'exercice 13, envoyés à part et en JSON complet
     genre: ex13.genre,
     task: ex13.task,
     notes: ex13.notes,
     scores,
     blanks,
     paragraph: ex13.paragraph,
-    ex13: JSON.stringify(ex13)
+    ex13: JSON.stringify(ex13),
+    enquete
   };
-  if (!data.title) { setFormMessage("Le titre est obligatoire.", "error"); return; }
-  if (missing.length) {
-    setFormMessage("Ex13a : il manque une note pour " + missing.join(", ") + ".", "error");
-    $("criteria").scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
 
   saveButton.disabled = true;
   try {
-    const pending = { id: editingId, title: data.title, ex13 };
-    if (editingId === null) {
-      await apiRequest("POST", data);
-      setMessage("Travail ajouté dans Omeka S.", "success");
-    } else {
-      await apiRequest("PUT", { id: editingId, ...data });
-      setMessage("Travail modifié dans Omeka S.", "success");
-    }
+    const pending = { id: editingId, title, ex13 };
+    if (editingId === null) await apiRequest("POST", data);
+    else await apiRequest("PUT", { id: editingId, ...data });
     resetForm();
     await loadWorks(pending);
+    await loadExercises();
     message.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
-    handleError("Erreur : ", error);
+    handleError(error);
   } finally {
     saveButton.disabled = false;
   }
@@ -969,17 +1458,16 @@ form.addEventListener("submit", async event => {
 
 async function deleteWork(item) {
   const id = item["o:id"];
-  const title = item["o:title"] || "ce travail";
-  if (!confirm('Confirmer la suppression de "' + title + '" (identifiant ' + id + ') ? Cette action est irréversible.')) return;
+  if (!confirm(t("confirmDelete", item["o:title"] || "—", id))) return;
   try {
     await apiRequest("DELETE", { id });
     const all = readLocalEx13();
     delete all[id];
     writeLocalEx13(all);
-    setMessage("Travail supprimé dans Omeka S.", "success");
+    setMessage(t("deleted"), "success");
     await loadWorks();
   } catch (error) {
-    handleError("Erreur de suppression : ", error);
+    handleError(error);
   }
 }
 
@@ -988,21 +1476,18 @@ async function deleteWork(item) {
 // DÉMARRAGE
 // =====================================================
 
-buildCriteria();
-buildBlanks();
-updatePreviews();
-
 reloadButton.addEventListener("click", () => loadWorks());
 cancelButton.addEventListener("click", resetForm);
 $("example-button").addEventListener("click", () => {
-  fillForm(EXAMPLE);
-  setFormMessage("Exemple Wikipédia chargé : relis et adapte chaque champ avant d'enregistrer.", "success");
+  fillForm({ ...EXAMPLE[lang], ...EXAMPLE.common });
+  setFormMessage(t("exampleLoaded"), "success");
 });
 
 readLoginReturn();
+applyLanguage();
 if (getSession()) {
   showLoggedIn(true);
-  loadWorks();
+  loadWorks().then(ok => { if (ok) loadSurvey(); });
 } else {
   showLoggedIn(false);
 }
