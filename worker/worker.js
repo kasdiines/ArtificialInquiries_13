@@ -288,10 +288,14 @@ async function resolveKeys(request, env) {
     return { identity: env.OMEKA_KEY_IDENTITY, credential: env.OMEKA_KEY_CREDENTIAL };
   }
 
-  // Omeka : les clés personnelles de l'utilisateur
+  // Omeka : les clés personnelles de l'utilisateur, vérifiées auprès d'Omeka
   const identity = request.headers.get("X-Omeka-Key-Identity") || "";
   const credential = request.headers.get("X-Omeka-Key-Credential") || "";
-  if (identity && credential) return { identity, credential };
+  if (identity && credential) {
+    const keys = { identity, credential };
+    await checkOmekaKeys(keys);
+    return keys;
+  }
 
   throw new HttpError(401, "Connexion requise.");
 }
@@ -300,6 +304,42 @@ async function resolveKeys(request, env) {
 // =====================================================
 // API OMEKA
 // =====================================================
+
+// Appel brut à l'API Omeka : renvoie le statut et les données, sans lever d'erreur.
+// keys = null pour un appel anonyme.
+async function omekaRaw(path, keys, params = {}) {
+  const url = new URL(OMEKA_API + "/" + path);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  if (keys) {
+    url.searchParams.set("key_identity", keys.identity);
+    url.searchParams.set("key_credential", keys.credential);
+  }
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  let data = null;
+  try { data = await response.json(); } catch (_) { /* non JSON */ }
+  return { ok: response.ok, status: response.status, data };
+}
+
+// Omeka S ne renvoie pas d'erreur quand les clés sont fausses : il répond comme
+// à un visiteur anonyme. On vérifie donc les clés en lisant la liste des
+// utilisateurs, qu'un visiteur anonyme ne peut pas voir.
+let anonymousSeesUsers = null; // mis en cache pour la durée de vie du Worker
+
+async function checkOmekaKeys(keys) {
+  const withKeys = await omekaRaw("users", keys, { per_page: 1 });
+  if (!withKeys.ok || !Array.isArray(withKeys.data) || withKeys.data.length === 0) {
+    throw new HttpError(401, "Clés API Omeka invalides : vérifie key_identity et key_credential.");
+  }
+  if (anonymousSeesUsers === null) {
+    const anonymous = await omekaRaw("users", null, { per_page: 1 });
+    anonymousSeesUsers = anonymous.ok && Array.isArray(anonymous.data) && anonymous.data.length > 0;
+  }
+  if (anonymousSeesUsers) {
+    // Omeka montre les utilisateurs à tout le monde : impossible de distinguer
+    // de vraies clés de fausses. On refuse plutôt que d'ouvrir l'accès.
+    throw new HttpError(401, "Impossible de vérifier les clés Omeka sur ce serveur : utilise CAS, GitHub ou Google.");
+  }
+}
 
 async function omeka(method, path, keys, params = {}, body = null) {
   const url = new URL(OMEKA_API + "/" + path);
