@@ -636,11 +636,13 @@ async function ownEnquete(keys, enqueteId, participantId, ctx) {
 async function findExercise(keys, ctx) {
   const k = "exercise:" + EXERCISE_TITLE;
   if (!idCache.has(k)) {
-    const rows = await searchItems(keys, ctx.c.exercice, [
-      { property: ctx.p["dcterms:title"], type: "eq", text: EXERCISE_TITLE },
-    ]);
-    if (!rows.length) throw new HttpError(502, `${EXERCISE_TITLE} est introuvable dans Omeka.`);
-    idCache.set(k, rows[0]["o:id"]);
+    // On compare les titres sans espaces ni retours à la ligne autour
+    // (dans Omeka, le titre peut contenir un retour à la ligne invisible)
+    const clean = v => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const rows = await searchItems(keys, ctx.c.exercice, [], { per_page: 200 });
+    const found = rows.find(e => clean(e["o:title"]) === clean(EXERCISE_TITLE));
+    if (!found) throw new HttpError(502, `${EXERCISE_TITLE} est introuvable dans Omeka.`);
+    idCache.set(k, found["o:id"]);
   }
   return idCache.get(k);
 }
@@ -675,8 +677,8 @@ async function listExercises(keys, enqueteId, ctx) {
   }
   return exercises.map(e => ({
     id: e["o:id"],
-    title: e["o:title"],
-    numero: ((e["artinq:numero"] || [{}])[0]["@value"]) || String(e["o:title"] || "").replace(/^Exercice\s*/i, ""),
+    title: String(e["o:title"] || "").trim(),
+    numero: ((e["artinq:numero"] || [{}])[0]["@value"]) || String(e["o:title"] || "").trim().replace(/^Exercice\s*/i, ""),
     titre: byLanguage(e, "artinq:titre"),
     bloc: byLanguage(e, "artinq:bloc"),
     url: ((e["artinq:aPourExemple"] || [{}])[0]["@id"]) || "",
