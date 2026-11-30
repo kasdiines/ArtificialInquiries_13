@@ -265,7 +265,8 @@ async function handleAuth(request, env, url) {
     });
     const g = await userResponse.json();
     if (!g.email) throw new HttpError(401, "Profil Google illisible.");
-    return finishLogin({ provider: "Google", id: g.email, name: g.name || g.email }, env);
+    // On garde l'identifiant Google (sub) et non l'e-mail : le participant est public dans Omeka
+    return finishLogin({ provider: "Google", id: g.sub || g.email, name: g.name || g.email }, env);
   }
 
   throw new HttpError(404, "Adresse de connexion inconnue.");
@@ -277,6 +278,11 @@ async function handleAuth(request, env, url) {
 // =====================================================
 
 async function resolveKeys(request, env) {
+  return (await resolveAccess(request, env)).keys;
+}
+
+// Renvoie { keys, user } : les clés Omeka à utiliser et l'utilisateur connecté
+async function resolveAccess(request, env) {
   // CAS, GitHub ou Google : session signée + clé de service
   const auth = request.headers.get("Authorization") || "";
   if (auth.startsWith("Bearer ")) {
@@ -285,7 +291,10 @@ async function resolveKeys(request, env) {
     if (!env.OMEKA_KEY_IDENTITY || !env.OMEKA_KEY_CREDENTIAL) {
       throw new HttpError(500, "Clé de service Omeka absente du Worker.");
     }
-    return { identity: env.OMEKA_KEY_IDENTITY, credential: env.OMEKA_KEY_CREDENTIAL };
+    return {
+      keys: { identity: env.OMEKA_KEY_IDENTITY, credential: env.OMEKA_KEY_CREDENTIAL },
+      user: { provider: user.provider, id: String(user.id), name: user.name || String(user.id) },
+    };
   }
 
   // Omeka : les clés personnelles de l'utilisateur, vérifiées auprès d'Omeka
@@ -294,7 +303,11 @@ async function resolveKeys(request, env) {
   if (identity && credential) {
     const keys = { identity, credential };
     await checkOmekaKeys(keys);
-    return keys;
+    // Identifiant stable sans exposer la clé : début de l'empreinte SHA-256
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(identity)));
+    const hash = [...digest.slice(0, 4)].map(b => b.toString(16).padStart(2, "0")).join("");
+    const account = "omeka-" + hash;
+    return { keys, user: { provider: "Omeka S", id: account, name: account } };
   }
 
   throw new HttpError(401, "Connexion requise.");
@@ -479,7 +492,8 @@ async function handleApi(request, env, headers) {
     }
     for (const key of Object.keys(TERMS)) setField(body, props[key], key, input[key]);
     const created = await omeka("POST", "items", keys, {}, body);
-    return reply({ success: true, message: "Travail créé.", data: created }, 201, headers);
+    const passation = await recordPassation(request, env, input, created["o:id"]);
+    return reply({ success: true, message: "Travail créé.", data: created, passation }, 201, headers);
   }
 
   // UPDATE : on repart de l'élément complet pour ne rien effacer
@@ -494,10 +508,264 @@ async function handleApi(request, env, headers) {
       throw new HttpError(400, "Le titre est obligatoire.");
     }
     const updated = await omeka("PUT", "items/" + id, keys, {}, body);
-    return reply({ success: true, message: "Travail modifié.", data: updated }, 200, headers);
+    const passation = await recordPassation(request, env, input, id);
+    return reply({ success: true, message: "Travail modifié.", data: updated, passation }, 200, headers);
   }
 
   return reply({ success: false, message: "Méthode non autorisée." }, 405, headers);
+}
+
+
+// =====================================================
+// ENQUÊTE : participant, enquêtes, exercices, passations
+// Modèle commun : artinq:Participant, artinq:Enquete, artinq:Passation, artinq:Exercice
+// =====================================================
+
+const EXERCISE_TITLE = "Exercice 13";   // l'exercice de ce dépôt dans Omeka
+
+const SURVEY_CLASSES = {
+  participant: "artinq:Participant",
+  enquete: "artinq:Enquete",
+  passation: "artinq:Passation",
+  exercice: "artinq:Exercice",
+};
+
+const SURVEY_TERMS = [
+  "dcterms:title", "dcterms:isPartOf", "dcterms:relation",
+  "foaf:account", "foaf:accountServiceHomepage",
+  "artinq:hasParticipant", "artinq:porteSur", "artinq:realiseePar", "artinq:date",
+];
+
+// Les identifiants Omeka ne changent pas : on les garde en mémoire
+const idCache = new Map();
+
+async function propertyId(term, keys) {
+  if (!idCache.has(term)) {
+    const p = await findOne("properties", { term }, keys, `La propriété ${term}`);
+    idCache.set(term, p["o:id"]);
+  }
+  return idCache.get(term);
+}
+
+async function classId(term, keys) {
+  const k = "class:" + term;
+  if (!idCache.has(k)) {
+    const c = await findOne("resource_classes", { term }, keys, `La classe ${term}`);
+    idCache.set(k, c["o:id"]);
+  }
+  return idCache.get(k);
+}
+
+async function surveyContext(keys) {
+  const p = {};
+  for (const term of SURVEY_TERMS) p[term] = await propertyId(term, keys);
+  const c = {};
+  for (const [k, term] of Object.entries(SURVEY_CLASSES)) c[k] = await classId(term, keys);
+  return { p, c };
+}
+
+const lit = (pid, v) => [{ type: "literal", property_id: pid, "@value": String(v) }];
+const link = (pid, id) => [{ type: "resource", property_id: pid, value_resource_id: Number(id) }];
+
+function today() {
+  return new Date().toISOString().slice(0, 10);              // 2026-11-30
+}
+function todayFr() {
+  return today().split("-").reverse().join("-");             // 30-11-2026
+}
+
+// Recherche d'items par propriété (type "eq" : texte exact, "res" : lien vers un item)
+async function searchItems(keys, classIdValue, filters = [], extra = {}) {
+  const params = { resource_class_id: classIdValue, per_page: 100, ...extra };
+  filters.forEach((f, i) => {
+    params[`property[${i}][joiner]`] = "and";
+    params[`property[${i}][property]`] = f.property;
+    params[`property[${i}][type]`] = f.type;
+    params[`property[${i}][text]`] = f.text;
+  });
+  const rows = await omeka("GET", "items", keys, params);
+  return Array.isArray(rows) ? rows : [];
+}
+
+function linkedIds(item, term) {
+  return (item[term] || []).map(v => v.value_resource_id).filter(Boolean);
+}
+
+function brief(item) {
+  return { id: item["o:id"], title: item["o:title"] || "" };
+}
+
+// Récupère le participant de l'utilisateur connecté, ou le crée
+async function getOrCreateParticipant(keys, user, ctx) {
+  const found = await searchItems(keys, ctx.c.participant, [
+    { property: ctx.p["foaf:account"], type: "eq", text: user.id },
+    { property: ctx.p["foaf:accountServiceHomepage"], type: "eq", text: user.provider },
+  ]);
+  if (found.length) return { participant: found[0], created: false };
+
+  const body = {
+    "o:resource_class": { "o:id": ctx.c.participant },
+    "o:is_public": true,
+    "dcterms:title": lit(ctx.p["dcterms:title"], `${user.id} - ${user.provider}`),
+    "foaf:account": lit(ctx.p["foaf:account"], user.id),
+    "foaf:accountServiceHomepage": lit(ctx.p["foaf:accountServiceHomepage"], user.provider),
+  };
+  const participant = await omeka("POST", "items", keys, {}, body);
+  return { participant, created: true };
+}
+
+async function listEnquetes(keys, participantId, ctx) {
+  const rows = await searchItems(keys, ctx.c.enquete, [
+    { property: ctx.p["artinq:hasParticipant"], type: "res", text: participantId },
+  ], { sort_by: "created", sort_order: "desc" });
+  return rows.map(e => ({ ...brief(e), created: e["o:created"] && e["o:created"]["@value"] }));
+}
+
+// Vérifie que l'enquête appartient bien au participant connecté
+async function ownEnquete(keys, enqueteId, participantId, ctx) {
+  const id = Number.parseInt(enqueteId, 10);
+  if (!id || id < 1) throw new HttpError(400, "Enquête invalide.");
+  const e = await omeka("GET", "items/" + id, keys);
+  const isEnquete = e && e["o:resource_class"] && e["o:resource_class"]["o:id"] === ctx.c.enquete;
+  if (!isEnquete || !linkedIds(e, "artinq:hasParticipant").includes(participantId)) {
+    throw new HttpError(403, "Cette enquête n'est pas la tienne.");
+  }
+  return e;
+}
+
+async function findExercise(keys, ctx) {
+  const k = "exercise:" + EXERCISE_TITLE;
+  if (!idCache.has(k)) {
+    const rows = await searchItems(keys, ctx.c.exercice, [
+      { property: ctx.p["dcterms:title"], type: "eq", text: EXERCISE_TITLE },
+    ]);
+    if (!rows.length) throw new HttpError(502, `${EXERCISE_TITLE} est introuvable dans Omeka.`);
+    idCache.set(k, rows[0]["o:id"]);
+  }
+  return idCache.get(k);
+}
+
+// Valeurs d'une propriété, par langue : { en: "...", fr: "..." }
+function byLanguage(item, term) {
+  const out = {};
+  for (const v of item[term] || []) {
+    if (v["@value"]) out[v["@language"] || "und"] = v["@value"];
+  }
+  return out;
+}
+
+async function listExercises(keys, enqueteId, ctx) {
+  const exerciseId = await findExercise(keys, ctx);
+  const exercises = await searchItems(keys, ctx.c.exercice, [], { sort_by: "id", sort_order: "asc" });
+  const done = new Map();
+  if (enqueteId) {
+    const passations = await searchItems(keys, ctx.c.passation, [
+      { property: ctx.p["dcterms:isPartOf"], type: "res", text: enqueteId },
+    ]);
+    for (const pa of passations) {
+      for (const exId of linkedIds(pa, "artinq:porteSur")) {
+        done.set(exId, { id: pa["o:id"], title: pa["o:title"], date: (pa["artinq:date"] || [{}])[0]["@value"] || "" });
+      }
+    }
+  }
+  const mine = exercises.find(e => e["o:id"] === exerciseId);
+  const related = new Set(mine ? linkedIds(mine, "dcterms:relation") : []);
+  for (const e of exercises) {
+    if (linkedIds(e, "dcterms:relation").includes(exerciseId)) related.add(e["o:id"]);
+  }
+  return exercises.map(e => ({
+    id: e["o:id"],
+    title: e["o:title"],
+    numero: ((e["artinq:numero"] || [{}])[0]["@value"]) || String(e["o:title"] || "").replace(/^Exercice\s*/i, ""),
+    titre: byLanguage(e, "artinq:titre"),
+    bloc: byLanguage(e, "artinq:bloc"),
+    url: ((e["artinq:aPourExemple"] || [{}])[0]["@id"]) || "",
+    source: ((e["dcterms:source"] || [{}])[0]["@id"]) || "",
+    editor: ((e["bibo:editor"] || [{}])[0]["@value"]) || "",
+    current: e["o:id"] === exerciseId,
+    related: related.has(e["o:id"]),
+    done: done.get(e["o:id"]) || null,
+  }));
+}
+
+// Enregistre la passation de l'exercice 13 dans l'enquête en cours
+async function recordPassation(request, env, input, oeuvreId) {
+  if (!input.enquete) return null;
+  const { keys, user } = await resolveAccess(request, env);
+  const ctx = await surveyContext(keys);
+  const { participant } = await getOrCreateParticipant(keys, user, ctx);
+  const participantId = participant["o:id"];
+  const enquete = await ownEnquete(keys, input.enquete, participantId, ctx);
+  const exerciseId = await findExercise(keys, ctx);
+
+  const existing = (await searchItems(keys, ctx.c.passation, [
+    { property: ctx.p["dcterms:isPartOf"], type: "res", text: enquete["o:id"] },
+    { property: ctx.p["artinq:porteSur"], type: "res", text: exerciseId },
+  ]))[0];
+
+  if (existing) {
+    // Ajoute le lien vers le travail s'il manque, sans effacer le reste
+    if (!linkedIds(existing, "dcterms:relation").includes(Number(oeuvreId))) {
+      existing["dcterms:relation"] = [...(existing["dcterms:relation"] || []),
+        ...link(ctx.p["dcterms:relation"], oeuvreId)];
+      await omeka("PUT", "items/" + existing["o:id"], keys, {}, existing);
+    }
+    return brief(existing);
+  }
+
+  const title = `Passation – ${EXERCISE_TITLE} – ${participant["o:title"]} – ${today()}`;
+  const body = {
+    "o:resource_class": { "o:id": ctx.c.passation },
+    "o:is_public": true,
+    "dcterms:title": lit(ctx.p["dcterms:title"], title),
+    "artinq:porteSur": link(ctx.p["artinq:porteSur"], exerciseId),
+    "artinq:realiseePar": link(ctx.p["artinq:realiseePar"], participantId),
+    "dcterms:isPartOf": link(ctx.p["dcterms:isPartOf"], enquete["o:id"]),
+    "artinq:date": lit(ctx.p["artinq:date"], today()),
+    "dcterms:relation": link(ctx.p["dcterms:relation"], oeuvreId),
+  };
+  return brief(await omeka("POST", "items", keys, {}, body));
+}
+
+async function handleSurvey(request, env, headers, url) {
+  const { keys, user } = await resolveAccess(request, env);
+  const ctx = await surveyContext(keys);
+  const { participant, created } = await getOrCreateParticipant(keys, user, ctx);
+  const participantId = participant["o:id"];
+  const path = url.pathname.replace(/\/+$/, "");
+
+  // Participant + ses enquêtes
+  if (path === "/session" && request.method === "GET") {
+    const enquetes = await listEnquetes(keys, participantId, ctx);
+    return reply({ success: true, participant: { ...brief(participant), created, provider: user.provider, name: user.name }, enquetes }, 200, headers);
+  }
+
+  // Créer une enquête
+  if (path === "/enquetes" && request.method === "POST") {
+    let input = {};
+    try { input = await request.json(); } catch (_) { /* titre par défaut */ }
+    const title = String(input.title || "").trim().slice(0, 200)
+      || `Enquête faite par ${user.name} le ${todayFr()}`;
+    const body = {
+      "o:resource_class": { "o:id": ctx.c.enquete },
+      "o:is_public": true,
+      "dcterms:title": lit(ctx.p["dcterms:title"], title),
+      "artinq:hasParticipant": link(ctx.p["artinq:hasParticipant"], participantId),
+      "artinq:date": lit(ctx.p["artinq:date"], today()),
+    };
+    const enquete = await omeka("POST", "items", keys, {}, body);
+    return reply({ success: true, enquete: brief(enquete) }, 201, headers);
+  }
+
+  // Exercices faits / à faire dans une enquête
+  if (path === "/exercices" && request.method === "GET") {
+    const enqueteId = url.searchParams.get("enquete");
+    if (enqueteId) await ownEnquete(keys, enqueteId, participantId, ctx);
+    const exercises = await listExercises(keys, enqueteId ? Number(enqueteId) : null, ctx);
+    return reply({ success: true, exercises }, 200, headers);
+  }
+
+  return reply({ success: false, message: "Adresse inconnue." }, 404, headers);
 }
 
 
@@ -527,6 +795,9 @@ export default {
     }
 
     try {
+      if (["/session", "/enquetes", "/exercices"].includes(url.pathname.replace(/\/+$/, ""))) {
+        return await handleSurvey(request, env, headers, url);
+      }
       return await handleApi(request, env, headers);
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
