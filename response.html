@@ -46,6 +46,37 @@ button:disabled { opacity: .6; cursor: wait; }
 .button-link { display: inline-block; padding: 10px 16px; margin-top: 10px; border-radius: 6px; font-weight: bold; text-decoration: none; cursor: pointer; }
 footer { text-align: center; padding: 20px; color: #64748b; }
 
+/* Barre d'enquête */
+.survey-bar { padding: 18px 25px; }
+.survey-bar-grid { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .survey-bar-grid { grid-template-columns: 1fr; } }
+.mini-title { font-size: 13px; font-weight: bold; color: #253b63; text-transform: uppercase; letter-spacing: .03em; margin: 0 0 6px; display: block; }
+.survey-bar select, .survey-bar input { margin-top: 0; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; margin: 0 0 20px; border-bottom: 2px solid #cbd5e1; flex-wrap: wrap; }
+.tab { margin: 0 0 -2px; background: transparent; color: #475569; border-radius: 8px 8px 0 0; border: 2px solid transparent; border-bottom: none; padding: 12px 18px; font-size: 15px; }
+.tab[aria-selected="true"] { background: white; color: #253b63; border-color: #cbd5e1; border-bottom: 2px solid white; }
+.tab .count { display: inline-block; background: #e0e7ff; color: #253b63; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+
+/* Étapes */
+.stepper { list-style: none; padding: 0; margin: 15px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 800px) { .stepper { grid-template-columns: 1fr; } }
+.step-btn { margin: 0; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #f8fafc; color: #253b63; border: 2px solid #e0e5ed; padding: 12px 14px; font-weight: normal; }
+.step-btn b { display: block; }
+.step-btn small { display: block; color: #64748b; font-size: 12px; }
+.step-btn .step-num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.step-btn .step-check { margin-left: auto; font-size: 18px; color: #176b3a; }
+.step-btn[aria-current="step"] { border-color: #253b63; background: white; }
+.step-btn[aria-current="step"] .step-num { background: #253b63; color: white; }
+.step-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.step-nav button { margin-top: 0; }
+.step-nav .step-pos { color: #64748b; font-size: 14px; margin-right: auto; }
+.step-nav .message { flex-basis: 100%; margin-top: 4px; }
+.field-error { display: block; color: #a32222; font-size: 14px; margin-top: 4px; }
+input[aria-invalid="true"] { border-color: #a32222; }
+
+
 /* Enquête */
 .survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 800px) { .survey-grid { grid-template-columns: 1fr; } }
@@ -170,19 +201,19 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
   <!-- APPLICATION -->
   <div id="app" hidden>
 
-    <!-- ENQUÊTE -->
-    <section class="card" id="survey-card">
-      <h2 data-i18n="surveyTitle"></h2>
-      <div class="survey-grid">
+    <!-- ENQUÊTE EN COURS (visible dans tous les onglets) -->
+    <section class="card survey-bar" id="survey-card">
+      <div class="survey-bar-grid">
         <div>
-          <h3 data-i18n="participantTitle"></h3>
+          <div class="mini-title" data-i18n="participantTitle"></div>
           <div class="participant" id="participant-box"></div>
         </div>
         <div>
-          <h3 data-i18n="currentSurvey"></h3>
-          <label for="survey-select" data-i18n="chooseSurvey"></label>
+          <label for="survey-select" class="mini-title" data-i18n="currentSurvey"></label>
           <select id="survey-select"></select>
-          <label for="survey-title" data-i18n="newSurvey"></label>
+        </div>
+        <div>
+          <label for="survey-title" class="mini-title" data-i18n="newSurvey"></label>
           <div class="inline">
             <input id="survey-title" maxlength="200">
             <button class="secondary" id="survey-create" type="button" data-i18n="createSurvey"></button>
@@ -190,88 +221,120 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
         </div>
       </div>
       <p id="survey-message" class="message" role="status"></p>
-
-      <h3 data-i18n="exercisesTitle"></h3>
-      <p class="legend" data-i18n="exercisesLegend"></p>
-      <p id="exercise-counter" class="hint"></p>
-      <div class="exercises" id="exercise-list"></div>
     </section>
 
-    <section class="card">
-      <h2 data-i18n="worksTitle"></h2>
-      <p class="hint" data-i18n="worksIntro"></p>
-      <button class="primary" id="reload-button" type="button" data-i18n="reload"></button>
-      <p id="message" class="message" role="status"></p>
-    </section>
+    <!-- ONGLETS -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" class="tab" id="tab-mine" data-tab="mine" aria-controls="panel-mine"></button>
+      <button type="button" role="tab" class="tab" id="tab-exercises" data-tab="exercises" aria-controls="panel-exercises"></button>
+      <button type="button" role="tab" class="tab" id="tab-works" data-tab="works" aria-controls="panel-works"></button>
+    </nav>
 
-    <section class="card">
-      <h2 data-i18n="listTitle"></h2>
-      <p class="hint" data-i18n="listHint"></p>
-      <p id="counter"></p>
-      <div id="work-list"></div>
-    </section>
+    <!-- ONGLET 1 : MON EXERCICE -->
+    <div role="tabpanel" id="panel-mine" aria-labelledby="tab-mine">
 
-    <form id="work-form">
-
-      <!-- EX13 -->
       <section class="card">
-        <h2><span class="step">Ex13</span><span id="form-title"></span></h2>
-        <p class="hint" data-i18n="ex13Intro"></p>
-
-        <label for="title" data-i18n="fTitle"></label>
-        <input id="title" name="title" required maxlength="250">
-
-        <label for="genre" data-i18n="fGenre"></label>
-        <input id="genre" name="genre">
-
-        <label for="domain" data-i18n="fDomain"></label>
-        <input id="domain" name="domain">
-
-        <label for="description" data-i18n="fContext"></label>
-        <textarea id="description" name="description"></textarea>
-
-        <label for="url" data-i18n="fUrl"></label>
-        <input id="url" name="url" type="url" placeholder="https://exemple.com">
-
-        <label for="task" data-i18n="fTask"></label>
-        <textarea id="task" name="task"></textarea>
-
-        <button class="secondary" id="example-button" type="button" data-i18n="example"></button>
+        <h2><span id="form-title"></span></h2>
+        <p class="hint" data-i18n="stepsIntro"></p>
+        <ol class="stepper" id="stepper">
+          <li><button type="button" class="step-btn" data-step="1"><span class="step-num">1</span><span><b data-i18n="step1"></b><small>Ex13 — Setting Up the Example</small></span><span class="step-check"></span></button></li>
+          <li><button type="button" class="step-btn" data-step="2"><span class="step-num">2</span><span><b data-i18n="step2"></b><small>Ex13a — Mapping Exemplary Patterns</small></span><span class="step-check"></span></button></li>
+          <li><button type="button" class="step-btn" data-step="3"><span class="step-num">3</span><span><b data-i18n="step3"></b><small>Ex13b — Fill in the Blanks</small></span><span class="step-check"></span></button></li>
+        </ol>
       </section>
 
-      <!-- EX13A -->
-      <section class="card">
-        <h2><span class="step">Ex13a</span>Mapping Exemplary Patterns — Playground</h2>
-        <p class="hint" data-i18n="ex13aIntro"></p>
+      <form id="work-form" novalidate>
 
-        <div class="ex13a">
-          <div id="criteria"></div>
-          <div class="radar-box">
-            <h3>The Radar Graph</h3>
-            <div id="radar-preview"></div>
-            <p class="summary" id="radar-summary"></p>
+        <!-- ÉTAPE 1 : EX13 -->
+        <section class="card step-panel" data-step="1">
+          <h2><span class="step">Ex13</span>Setting Up the Example</h2>
+          <p class="hint" data-i18n="ex13Intro"></p>
+
+          <label for="title" data-i18n="fTitle"></label>
+          <input id="title" name="title" maxlength="250">
+
+          <label for="genre" data-i18n="fGenre"></label>
+          <input id="genre" name="genre">
+
+          <label for="domain" data-i18n="fDomain"></label>
+          <input id="domain" name="domain">
+
+          <label for="description" data-i18n="fContext"></label>
+          <textarea id="description" name="description"></textarea>
+
+          <label for="url" data-i18n="fUrl"></label>
+          <input id="url" name="url" type="url" inputmode="url" placeholder="https://fr.wikipedia.org" aria-describedby="url-help url-error">
+          <span class="hint" id="url-help" data-i18n="urlHelp"></span>
+          <span class="field-error" id="url-error" role="alert"></span>
+
+          <label for="task" data-i18n="fTask"></label>
+          <textarea id="task" name="task"></textarea>
+
+          <button class="secondary" id="example-button" type="button" data-i18n="example"></button>
+        </section>
+
+        <!-- ÉTAPE 2 : EX13A -->
+        <section class="card step-panel" data-step="2">
+          <h2><span class="step">Ex13a</span>Mapping Exemplary Patterns — Playground</h2>
+          <p class="hint" data-i18n="ex13aIntro"></p>
+
+          <div class="ex13a">
+            <div id="criteria"></div>
+            <div class="radar-box">
+              <h3>The Radar Graph</h3>
+              <div id="radar-preview"></div>
+              <p class="summary" id="radar-summary"></p>
+            </div>
           </div>
+
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes"></textarea>
+        </section>
+
+        <!-- ÉTAPE 3 : EX13B -->
+        <section class="card step-panel" data-step="3">
+          <h2><span class="step">Ex13b</span>Fill in the Blanks</h2>
+          <p class="hint" data-i18n="ex13bIntro"></p>
+
+          <div id="blanks"></div>
+
+          <h3 data-i18n="paragraphTitle"></h3>
+          <div class="paragraph" id="paragraph-preview"></div>
+        </section>
+
+        <!-- NAVIGATION ENTRE ÉTAPES -->
+        <div class="card step-nav">
+          <button type="button" class="secondary" id="prev-step"></button>
+          <span class="step-pos" id="step-pos"></span>
+          <button type="button" class="primary" id="next-step"></button>
+          <button class="primary" id="save-button" type="submit"></button>
+          <button id="cancel-button" type="button" hidden data-i18n="cancelEdit"></button>
+          <p id="form-message" class="message" role="status"></p>
         </div>
+      </form>
+    </div>
 
-        <label for="notes">Notes</label>
-        <textarea id="notes" name="notes"></textarea>
-      </section>
-
-      <!-- EX13B -->
+    <!-- ONGLET 2 : EXERCICES DE L'ENQUÊTE -->
+    <div role="tabpanel" id="panel-exercises" aria-labelledby="tab-exercises" hidden>
       <section class="card">
-        <h2><span class="step">Ex13b</span>Fill in the Blanks</h2>
-        <p class="hint" data-i18n="ex13bIntro"></p>
-
-        <div id="blanks"></div>
-
-        <h3 data-i18n="paragraphTitle"></h3>
-        <div class="paragraph" id="paragraph-preview"></div>
-
-        <button class="primary" id="save-button" type="submit"></button>
-        <button id="cancel-button" type="button" hidden data-i18n="cancelEdit"></button>
-        <p id="form-message" class="message" role="status"></p>
+        <h2 data-i18n="exercisesTitle"></h2>
+        <p class="legend" data-i18n="exercisesLegend"></p>
+        <p id="exercise-counter" class="hint"></p>
+        <div class="exercises" id="exercise-list"></div>
       </section>
-    </form>
+    </div>
+
+    <!-- ONGLET 3 : TRAVAUX ENREGISTRÉS -->
+    <div role="tabpanel" id="panel-works" aria-labelledby="tab-works" hidden>
+      <section class="card">
+        <h2 data-i18n="worksTitle"></h2>
+        <p class="hint" data-i18n="worksIntro"></p>
+        <button class="primary" id="reload-button" type="button" data-i18n="reload"></button>
+        <p id="message" class="message" role="status"></p>
+        <p id="counter"></p>
+        <div id="work-list"></div>
+      </section>
+    </div>
 
   </div>
 </main>
@@ -329,7 +392,7 @@ const I18N = {
     currentSurvey: "Enquête en cours",
     chooseSurvey: "Choisir une enquête",
     noSurvey: "— Aucune enquête : crée-en une —",
-    newSurvey: "Ou créer une nouvelle enquête (titre facultatif)",
+    newSurvey: "Nouvelle enquête (titre facultatif)",
     surveyPlaceholder: "Enquête faite par … le …",
     createSurvey: "Créer l'enquête",
     surveyCreated: "Enquête créée et sélectionnée.",
@@ -346,8 +409,20 @@ const I18N = {
     sourceCode: "Code source",
     doneOn: "Passation du ",
 
-    worksTitle: "Travaux exemplaires dans Omeka S",
-    worksIntro: "L'exercice se fait en trois étapes : Ex13 présenter le travail choisi et son contexte, Ex13a l'évaluer selon 8 critères et dessiner le radar, Ex13b justifier en quoi il est exemplaire. L'enregistrement crée la passation de l'exercice 13 dans l'enquête en cours.",
+    worksTitle: "Travaux exemplaires enregistrés dans Omeka S",
+    worksIntro: "Tous les travaux exemplaires de l'Omeka S commun, avec leur radar et leur justification. « Modifier » rouvre le travail dans l'onglet « Mon exercice ».",
+    tabMine: "Mon exercice 13",
+    tabExercises: "Exercices de l'enquête",
+    tabWorks: "Travaux enregistrés",
+    stepsIntro: "L'exercice se fait en 3 étapes. Clique sur une étape pour y aller directement. L'enregistrement, à l'étape 3, crée la passation de l'exercice 13 dans l'enquête en cours.",
+    step1: "Étape 1 — Le travail",
+    step2: "Étape 2 — Les 8 critères",
+    step3: "Étape 3 — La justification",
+    prev: "← Étape précédente",
+    next: "Étape suivante →",
+    stepPos: n => `Étape ${n} sur 3`,
+    urlHelp: "Adresse complète d'une page qui existe, par exemple https://fr.wikipedia.org. Elle est vérifiée à l'enregistrement.",
+    urlInvalid: "URL invalide : écris une adresse complète qui commence par https://, par exemple https://fr.wikipedia.org",
     reload: "Actualiser les travaux",
     loadingWorks: "Chargement des travaux depuis Omeka S...",
     loadedWorks: n => `Connexion à Omeka S réussie. Travaux chargés : ${n}.`,
@@ -383,7 +458,7 @@ const I18N = {
     cancelEdit: "Annuler la modification",
     titleRequired: "Le titre est obligatoire.",
     missingScores: names => "Ex13a : il manque une note pour " + names + ".",
-    needSurvey: "Choisis ou crée d'abord une enquête (en haut de la page).",
+    needSurvey: "Choisis ou crée d'abord une enquête, dans la barre « Enquête en cours » en haut.",
     saved: "Travail et évaluation Ex13 enregistrés dans Omeka S, passation ajoutée à l'enquête en cours.",
     savedLocal: "Travail enregistré dans Omeka S. Attention : le Worker n'a pas enregistré l'évaluation Ex13a/b dans Omeka, elle est gardée dans ce navigateur pour l'instant.",
     deleted: "Travail supprimé dans Omeka S.",
@@ -435,7 +510,7 @@ const I18N = {
     currentSurvey: "Current inquiry",
     chooseSurvey: "Choose an inquiry",
     noSurvey: "— No inquiry yet: create one —",
-    newSurvey: "Or create a new inquiry (title optional)",
+    newSurvey: "New inquiry (title optional)",
     surveyPlaceholder: "Inquiry by … on …",
     createSurvey: "Create inquiry",
     surveyCreated: "Inquiry created and selected.",
@@ -452,8 +527,20 @@ const I18N = {
     sourceCode: "Source code",
     doneOn: "Session on ",
 
-    worksTitle: "Exemplary works in Omeka S",
-    worksIntro: "The exercise has three steps: Ex13 present the chosen work and its context, Ex13a assess it against 8 criteria and draw the radar graph, Ex13b explain why it is exemplary. Saving records the exercise 13 session in the current inquiry.",
+    worksTitle: "Exemplary works saved in Omeka S",
+    worksIntro: "All exemplary works in the shared Omeka S, with their radar graph and justification. “Edit” reopens the work in the “My exercise” tab.",
+    tabMine: "My exercise 13",
+    tabExercises: "Inquiry exercises",
+    tabWorks: "Saved works",
+    stepsIntro: "The exercise has 3 steps. Click a step to go straight to it. Saving, at step 3, records the exercise 13 session in the current inquiry.",
+    step1: "Step 1 — The work",
+    step2: "Step 2 — The 8 criteria",
+    step3: "Step 3 — The justification",
+    prev: "← Previous step",
+    next: "Next step →",
+    stepPos: n => `Step ${n} of 3`,
+    urlHelp: "Full address of a page that exists, e.g. https://en.wikipedia.org. It is checked when you save.",
+    urlInvalid: "Invalid URL: write a full address starting with https://, e.g. https://en.wikipedia.org",
     reload: "Reload works",
     loadingWorks: "Loading works from Omeka S...",
     loadedWorks: n => `Connected to Omeka S. Works loaded: ${n}.`,
@@ -489,7 +576,7 @@ const I18N = {
     cancelEdit: "Cancel editing",
     titleRequired: "The title is required.",
     missingScores: names => "Ex13a: a score is missing for " + names + ".",
-    needSurvey: "First choose or create an inquiry (top of the page).",
+    needSurvey: "First choose or create an inquiry in the “Current inquiry” bar at the top.",
     saved: "Work and Ex13 assessment saved in Omeka S, session added to the current inquiry.",
     savedLocal: "Work saved in Omeka S. Warning: the Worker did not save the Ex13a/b assessment in Omeka, it is kept in this browser for now.",
     deleted: "Work deleted from Omeka S.",
@@ -646,6 +733,9 @@ let editingId = null;
 let editingTitle = "";
 let lastItems = [];
 let lastExercises = null;
+let currentStep = 1;
+let currentTab = "mine";
+const TAB_KEY = "ex13-tab";
 
 
 // =====================================================
@@ -668,6 +758,8 @@ function applyLanguage() {
   buildCriteria();
   buildBlanks();
   updatePreviews();
+  renderTabs();
+  showStep(currentStep, false);
   showLoggedIn(!$("app").hidden);
   renderSurveyOptions();
   if (lastExercises) renderExercises(lastExercises);
@@ -807,6 +899,7 @@ function updatePreviews() {
   $("radar-preview").replaceChildren(drawRadar(scores, 420));
   $("radar-summary").textContent = radarSummary(scores);
   renderParagraph($("paragraph-preview"), getBlanks());
+  if (document.querySelector(".step-btn")) updateStepChecks();
 }
 
 
@@ -859,6 +952,108 @@ function drawRadar(scores, size = 420) {
     el("circle", { cx: x, cy: y, r: 6, fill: "#253b63" });
   });
   return svg;
+}
+
+
+// =====================================================
+// ONGLETS
+// =====================================================
+
+function renderTabs() {
+  const set = (id, label, count) => {
+    const b = $(id);
+    b.textContent = label;
+    if (count !== null && count !== undefined) {
+      const c = document.createElement("span");
+      c.className = "count"; c.textContent = count;
+      b.appendChild(c);
+    }
+  };
+  const done = lastExercises ? lastExercises.filter(e => e.done).length + "/" + lastExercises.length : null;
+  set("tab-mine", t("tabMine"));
+  set("tab-exercises", t("tabExercises"), done);
+  set("tab-works", t("tabWorks"), $("app").hidden ? null : lastItems.length);
+}
+
+function showTab(name) {
+  currentTab = name;
+  try { sessionStorage.setItem(TAB_KEY, name); } catch (_) {}
+  document.querySelectorAll(".tab").forEach(b => {
+    const on = b.dataset.tab === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  ["mine", "exercises", "works"].forEach(n => { $("panel-" + n).hidden = n !== name; });
+}
+
+document.querySelectorAll(".tab").forEach(b => {
+  b.addEventListener("click", () => showTab(b.dataset.tab));
+  b.addEventListener("keydown", e => {
+    const tabs = [...document.querySelectorAll(".tab")];
+    const i = tabs.indexOf(b);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); showTab(next.dataset.tab);
+    }
+  });
+});
+
+
+// =====================================================
+// ÉTAPES 1 / 2 / 3 DE L'EXERCICE
+// =====================================================
+
+function stepComplete(n) {
+  if (n === 1) return !!$("title").value.trim();
+  if (n === 2) { const s = getScores(); return CRITERIA.every(c => s[c.key]); }
+  if (n === 3) { const b = getBlanks(); return BLANKS.every(x => b[x.key]); }
+  return false;
+}
+
+function updateStepChecks() {
+  document.querySelectorAll(".step-btn").forEach(b => {
+    b.querySelector(".step-check").textContent = stepComplete(Number(b.dataset.step)) ? "✓" : "";
+  });
+}
+
+function showStep(n, scroll = true) {
+  currentStep = Math.min(3, Math.max(1, n));
+  document.querySelectorAll(".step-panel").forEach(p => { p.hidden = Number(p.dataset.step) !== currentStep; });
+  document.querySelectorAll(".step-btn").forEach(b => {
+    if (Number(b.dataset.step) === currentStep) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+  $("prev-step").textContent = t("prev");
+  $("next-step").textContent = t("next");
+  $("prev-step").hidden = currentStep === 1;
+  $("next-step").hidden = currentStep === 3;
+  saveButton.hidden = currentStep !== 3;
+  $("step-pos").textContent = t("stepPos", currentStep);
+  updateStepChecks();
+  if (scroll) $("stepper").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => showStep(Number(b.dataset.step))));
+$("prev-step").addEventListener("click", () => showStep(currentStep - 1));
+$("next-step").addEventListener("click", () => showStep(currentStep + 1));
+["title", "url"].forEach(id => $(id).addEventListener("input", () => { updateStepChecks(); if (id === "url") setUrlError(""); }));
+
+// Vérification de forme de l'URL (le Worker vérifie en plus qu'elle existe)
+function isWellFormedUrl(value) {
+  if (/\s/.test(value)) return false;
+  let u;
+  try { u = new URL(value); } catch (_) { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const labels = u.hostname.split(".");
+  if (labels.length < 2 || labels.some(l => !l)) return false;
+  const tld = labels[labels.length - 1];
+  return /^[a-z]{2,}$/i.test(tld) || /^xn--[a-z0-9-]+$/i.test(tld);
+}
+
+function setUrlError(text) {
+  $("url-error").textContent = text;
+  if (text) $("url").setAttribute("aria-invalid", "true");
+  else $("url").removeAttribute("aria-invalid");
 }
 
 
@@ -1058,6 +1253,7 @@ async function loadExercises() {
     lastExercises = null;
     $("exercise-list").replaceChildren();
     $("exercise-counter").textContent = t("chooseSurveyFirst");
+    renderTabs();
     return;
   }
   try {
@@ -1086,6 +1282,7 @@ function renderExercises(exercises) {
   box.replaceChildren();
   const done = exercises.filter(e => e.done).length;
   $("exercise-counter").textContent = t("exercisesCount", done, exercises.length);
+  renderTabs();
   // Ordre : cet exercice, puis les exercices liés, puis les autres
   const rank = e => e.current ? 0 : e.related ? 1 : 2;
   [...exercises].sort((a, b) => rank(a) - rank(b)).forEach(ex => {
@@ -1221,6 +1418,7 @@ function addField(parent, label, value) {
 function renderWorks(items) {
   list.replaceChildren();
   counter.textContent = t("works", items.length);
+  renderTabs();
   if (!items.length) { addText(list, "p", t("noWork")); return; }
 
   items.forEach(item => {
@@ -1352,6 +1550,7 @@ function resetForm() {
   setBlanks({});
   cancelButton.hidden = true;
   setFormMessage("");
+  setUrlError("");
   updateFormTitle();
   updatePreviews();
 }
@@ -1384,26 +1583,35 @@ function startEditing(item) {
   });
   cancelButton.hidden = false;
   setFormMessage("");
+  setUrlError("");
   updateFormTitle();
-  $("form-title").scrollIntoView({ behavior: "smooth", block: "start" });
+  showTab("mine");
+  showStep(1);
 }
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
+  // Entrée dans un champ : on passe à l'étape suivante au lieu d'enregistrer
+  if (currentStep < 3 && event.submitter !== saveButton) { showStep(currentStep + 1); return; }
   const scores = getScores();
   const blanks = getBlanks();
   const missing = CRITERIA.filter(c => !scores[c.key]).map(critName);
 
   const title = $("title").value.trim();
-  if (!title) { setFormMessage(t("titleRequired"), "error"); return; }
+  const urlValue = $("url").value.trim();
+  if (!title) { showStep(1); setFormMessage(t("titleRequired"), "error"); $("title").focus(); return; }
+  if (urlValue && !isWellFormedUrl(urlValue)) {
+    showStep(1); setUrlError(t("urlInvalid")); setFormMessage(t("urlInvalid"), "error"); $("url").focus(); return;
+  }
   if (missing.length) {
+    showStep(2);
     setFormMessage(t("missingScores", missing.join(", ")), "error");
-    $("criteria").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
   const enquete = currentSurvey();
   if (!enquete) {
     setFormMessage(t("needSurvey"), "error");
+    setSurveyMessage(t("needSurvey"), "error");
     $("survey-card").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
@@ -1441,10 +1649,14 @@ form.addEventListener("submit", async event => {
     if (editingId === null) await apiRequest("POST", data);
     else await apiRequest("PUT", { id: editingId, ...data });
     resetForm();
+    showStep(1, false);
+    showTab("works");
     await loadWorks(pending);
     await loadExercises();
     message.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
+    // Erreur d'URL renvoyée par le Worker : retour à l'étape 1
+    if (/URL/.test(error.message)) { showStep(1); setUrlError(error.message); }
     handleError(error);
   } finally {
     saveButton.disabled = false;
@@ -1484,6 +1696,8 @@ $("example-button").addEventListener("click", () => {
 });
 
 readLoginReturn();
+try { const saved = sessionStorage.getItem(TAB_KEY); if (["mine", "exercises", "works"].includes(saved)) currentTab = saved; } catch (_) {}
+showTab(currentTab);
 applyLanguage();
 if (getSession()) {
   showLoggedIn(true);
