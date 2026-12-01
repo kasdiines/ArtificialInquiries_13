@@ -105,6 +105,34 @@ commun.
 | Exercices faits / à faire dans l'enquête, avec lien vers chaque exercice | ✅ Fonctionnel |
 | Passation de l'exercice 13 enregistrée dans l'enquête | ✅ Fonctionnelle |
 | Interface en français et en anglais (bouton FR / EN) | ✅ Fonctionnelle |
+| Page organisée en 3 onglets et en 3 étapes cliquables | ✅ Fonctionnelle |
+| URL de référence vérifiée (forme + existence réelle de la page) | ✅ Fonctionnelle |
+
+### Organisation de la page
+
+En haut, la barre **Enquête en cours** (participant, choix ou création de
+l'enquête) reste visible. En dessous, trois **onglets** :
+
+1. **Mon exercice 13** : l'exercice, découpé en **3 étapes** affichées tout en
+   haut. On clique sur une étape pour y aller directement, sans faire défiler :
+   - Étape 1 — Ex13 : le travail exemplaire et son contexte ;
+   - Étape 2 — Ex13a : les 8 critères et le radar ;
+   - Étape 3 — Ex13b : le paragraphe à 8 blancs, puis l'enregistrement.
+   Une coche ✓ indique les étapes complètes. Les boutons « Étape précédente » et
+   « Étape suivante » permettent aussi d'avancer.
+2. **Exercices de l'enquête** : les exercices des autres étudiants, faits ✅ ou
+   à faire ⬜ dans l'enquête en cours, avec un lien vers chacun.
+3. **Travaux enregistrés** : la liste des travaux exemplaires chargés depuis
+   Omeka S. « Modifier » rouvre le travail dans l'onglet « Mon exercice 13 ».
+
+### Vérification de l'URL de référence
+
+- **Dans la page** : l'adresse doit être complète (`http://` ou `https://`,
+  un nom de domaine avec une extension, sans espaces).
+- **Dans le Worker** : il contacte l'adresse avant d'enregistrer. Si le site
+  n'existe pas ou si la page répond « 404 », l'enregistrement est refusé et la
+  page revient à l'étape 1 avec le message d'erreur. (Le navigateur ne peut pas
+  faire cette vérification lui-même à cause des règles CORS.)
 
 ### Fonctionnalités de l'exercice 13
 
