@@ -420,6 +420,54 @@ function normalizeEx13(input) {
   return input;
 }
 
+// Une URL doit avoir une forme correcte ET exister vraiment.
+// Le Worker la contacte (le navigateur ne peut pas le faire à cause du CORS).
+function isWellFormedUrl(value) {
+  if (/\s/.test(value)) return false;
+  let u;
+  try { u = new URL(value); } catch (_) { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const labels = u.hostname.split(".");
+  if (labels.length < 2 || labels.some(l => !l)) return false;
+  const tld = labels[labels.length - 1];
+  return /^[a-z]{2,}$/i.test(tld) || /^xn--[a-z0-9-]+$/i.test(tld);
+}
+
+async function fetchWithTimeout(url, method, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, {
+      method,
+      redirect: "follow",
+      signal: controller.signal,
+      headers: { "User-Agent": "ArtificialInquiries-Ex13/1.0 (verification de lien)", Accept: "text/html,*/*" },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function verifyUrl(value) {
+  const v = String(value ?? "").trim();
+  if (!v) return;
+  if (!isWellFormedUrl(v)) {
+    throw new HttpError(400, "URL invalide : écris une adresse complète, par exemple https://fr.wikipedia.org");
+  }
+  let response;
+  try {
+    response = await fetchWithTimeout(v, "HEAD", 6000);
+    // Certains sites refusent HEAD : on réessaie avec GET
+    if ([403, 405, 501].includes(response.status)) response = await fetchWithTimeout(v, "GET", 6000);
+  } catch (_) {
+    throw new HttpError(400, "URL introuvable : ce site ne répond pas. Vérifie l'adresse.");
+  }
+  // 401/403/429 : le site existe mais demande une connexion ou limite les robots
+  if (response.status >= 400 && ![401, 403, 429].includes(response.status)) {
+    throw new HttpError(400, `URL introuvable : la page répond « erreur ${response.status} ». Vérifie l'adresse.`);
+  }
+}
+
 function setField(body, prop, key, value) {
   const v = String(value ?? "").trim();
   if (v === "") {
@@ -490,6 +538,7 @@ async function handleApi(request, env, headers) {
       const t = await findOne("resource_templates", { label: TEMPLATE_LABEL }, keys, `Le modèle « ${TEMPLATE_LABEL} »`);
       body["o:resource_template"] = { "o:id": t["o:id"] };
     }
+    await verifyUrl(input.url);
     for (const key of Object.keys(TERMS)) setField(body, props[key], key, input[key]);
     const created = await omeka("POST", "items", keys, {}, body);
     const passation = await recordPassation(request, env, input, created["o:id"]);
@@ -500,6 +549,7 @@ async function handleApi(request, env, headers) {
   if (request.method === "PUT") {
     const id = Number.parseInt(input.id, 10);
     if (!id || id < 1) throw new HttpError(400, "Identifiant invalide.");
+    if ("url" in input) await verifyUrl(input.url);
     const body = await fetchOwnItem(id, classId, keys);
     for (const key of Object.keys(TERMS)) {
       if (key in input) setField(body, props[key], key, input[key]);
