@@ -497,8 +497,25 @@ async function fetchOwnItem(id, classId, keys) {
   return item;
 }
 
+// Seul le participant qui a créé un travail peut le modifier ou le supprimer
+async function currentParticipantId(keys, user) {
+  const ctx = await surveyContext(keys);
+  const { participant } = await getOrCreateParticipant(keys, user, ctx);
+  return { ctx, participantId: participant["o:id"] };
+}
+
+function assertCreator(item, participantId) {
+  const creators = linkedIds(item, "dcterms:creator");
+  if (!creators.length) {
+    throw new HttpError(403, "Ce travail a été créé avant le contrôle des droits : il n'a pas de créateur enregistré et ne peut plus être modifié ni supprimé.");
+  }
+  if (!creators.includes(participantId)) {
+    throw new HttpError(403, "Seul le participant qui a créé ce travail peut le modifier ou le supprimer.");
+  }
+}
+
 async function handleApi(request, env, headers) {
-  const keys = await resolveKeys(request, env);
+  const { keys, user } = await resolveAccess(request, env);
 
   const cls = await findOne("resource_classes", { term: CLASS_TERM }, keys, `La classe ${CLASS_TERM}`);
   const classId = cls["o:id"];
@@ -523,7 +540,9 @@ async function handleApi(request, env, headers) {
   if (request.method === "DELETE") {
     const id = Number.parseInt(input.id, 10);
     if (!id || id < 1) throw new HttpError(400, "Identifiant invalide.");
-    await fetchOwnItem(id, classId, keys);
+    const item = await fetchOwnItem(id, classId, keys);
+    const { participantId } = await currentParticipantId(keys, user);
+    assertCreator(item, participantId);
     await omeka("DELETE", "items/" + id, keys);
     return reply({ success: true, message: "Travail supprimé." }, 200, headers);
   }
@@ -540,6 +559,9 @@ async function handleApi(request, env, headers) {
     }
     await verifyUrl(input.url);
     for (const key of Object.keys(TERMS)) setField(body, props[key], key, input[key]);
+    // Le créateur du travail : le participant connecté (lien vers son item)
+    const { ctx, participantId } = await currentParticipantId(keys, user);
+    body["dcterms:creator"] = link(ctx.p["dcterms:creator"], participantId);
     const created = await omeka("POST", "items", keys, {}, body);
     const passation = await recordPassation(request, env, input, created["o:id"]);
     return reply({ success: true, message: "Travail créé.", data: created, passation }, 201, headers);
@@ -549,8 +571,10 @@ async function handleApi(request, env, headers) {
   if (request.method === "PUT") {
     const id = Number.parseInt(input.id, 10);
     if (!id || id < 1) throw new HttpError(400, "Identifiant invalide.");
-    if ("url" in input) await verifyUrl(input.url);
     const body = await fetchOwnItem(id, classId, keys);
+    const { participantId } = await currentParticipantId(keys, user);
+    assertCreator(body, participantId);
+    if ("url" in input) await verifyUrl(input.url);
     for (const key of Object.keys(TERMS)) {
       if (key in input) setField(body, props[key], key, input[key]);
     }
@@ -581,7 +605,7 @@ const SURVEY_CLASSES = {
 };
 
 const SURVEY_TERMS = [
-  "dcterms:title", "dcterms:isPartOf", "dcterms:relation",
+  "dcterms:title", "dcterms:isPartOf", "dcterms:relation", "dcterms:creator",
   "foaf:account", "foaf:accountServiceHomepage",
   "artinq:hasParticipant", "artinq:porteSur", "artinq:realiseePar", "artinq:date",
 ];
