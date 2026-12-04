@@ -113,6 +113,8 @@ input[aria-invalid="true"] { border-color: #a32222; }
 .criterion-name { font-weight: bold; color: #253b63; }
 .criterion-question { font-size: 14px; margin: 4px 0 8px; }
 .scale { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: #64748b; }
+.scale-legend { font-size: 13px; color: #64748b; margin-top: 6px; line-height: 1.5; }
+.scale-legend span { display: block; }
 .scale label { display: inline-flex; align-items: center; justify-content: center; margin: 0; width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 50%; cursor: pointer; font-weight: bold; color: #253b63; }
 .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .scale label:has(input:checked) { background: #253b63; border-color: #253b63; color: white; }
@@ -817,7 +819,6 @@ function buildCriteria() {
     scale.className = "scale";
     scale.setAttribute("role", "radiogroup");
     scale.setAttribute("aria-label", critName(c));
-    addText(scale, "span", "1 : " + c.low[lang]);
     for (let v = 1; v <= 5; v++) {
       const label = document.createElement("label");
       label.title = critName(c) + " : " + v;
@@ -828,8 +829,13 @@ function buildCriteria() {
       label.append(input, document.createTextNode(v));
       scale.appendChild(label);
     }
-    addText(scale, "span", "5 : " + c.high[lang]);
     div.appendChild(scale);
+    // Légende de l'échelle sous les ronds : « 1 : … » puis « 5 : … », une par ligne
+    const legend = document.createElement("div");
+    legend.className = "scale-legend";
+    addText(legend, "span", "1 : " + c.low[lang]);
+    addText(legend, "span", "5 : " + c.high[lang]);
+    div.appendChild(legend);
     box.appendChild(div);
   });
 }
