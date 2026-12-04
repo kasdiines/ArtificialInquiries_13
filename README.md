@@ -107,6 +107,19 @@ commun.
 | Interface en français et en anglais (bouton FR / EN) | ✅ Fonctionnelle |
 | Page organisée en 3 onglets et en 3 étapes cliquables | ✅ Fonctionnelle |
 | URL de référence vérifiée (forme + existence réelle de la page) | ✅ Fonctionnelle |
+| Dictée vocale dans les champs de texte libre (bouton 🎤 Dicter) | ✅ Fonctionnelle (Chrome, Edge, Safari) |
+| Exercices de l'enquête affichés dans l'ordre du livre (1 → 13) | ✅ Fonctionnel |
+
+### Dictée vocale
+
+Sous chaque champ de texte libre (titre, genre, domaine, contexte, « My task
+is », notes, et les 8 blancs de l'Ex13b), un bouton **🎤 Dicter** permet de
+remplir le champ à voix haute. La page utilise la reconnaissance vocale du
+navigateur (Web Speech API), en français ou en anglais selon le bouton FR / EN.
+Le texte dicté s'ajoute à la suite de ce qui est déjà écrit ; un second clic
+(« ⏹ Arrêter ») termine la dictée. Le navigateur demande l'autorisation
+d'utiliser le micro la première fois. Firefox ne propose pas cette fonction :
+le bouton y est grisé.
 
 ### Organisation de la page
 
@@ -120,8 +133,9 @@ l'enquête) reste visible. En dessous, trois **onglets** :
    - Étape 3 — Ex13b : le paragraphe à 8 blancs, puis l'enregistrement.
    Une coche ✓ indique les étapes complètes. Les boutons « Étape précédente » et
    « Étape suivante » permettent aussi d'avancer.
-2. **Exercices de l'enquête** : les exercices des autres étudiants, faits ✅ ou
-   à faire ⬜ dans l'enquête en cours, avec un lien vers chacun.
+2. **Exercices de l'enquête** : les exercices des autres étudiants, **dans
+   l'ordre du livre (1, 2.a, 3.b … 13)**, faits ✅ ou à faire ⬜ dans l'enquête
+   en cours, avec un lien vers chacun.
 3. **Travaux enregistrés** : la liste des travaux exemplaires chargés depuis
    Omeka S. « Modifier » rouvre le travail dans l'onglet « Mon exercice 13 ».
 
