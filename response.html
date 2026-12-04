@@ -1,117 +1,1842 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Assistant documentaire local utilisant la recherche sémantique et le RAG.">
-    <title>WebCognitive Engine</title>
-    <link rel="stylesheet" href="/app/style.css">
-    <script src="/app/app.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artificial Inquiries — Ex13 Setting Up the Example</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f4f6fa; color: #263238; }
+header { background: #253b63; color: white; padding: 25px 8%; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; color: #e0e7ff; }
+.header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lang-switch { display: inline-flex; border: 1px solid #e0e7ff; border-radius: 6px; overflow: hidden; }
+.lang-switch button { margin: 0; border-radius: 0; background: transparent; color: #e0e7ff; padding: 6px 12px; }
+.lang-switch button[aria-pressed="true"] { background: #e0e7ff; color: #253b63; }
+#user-bar { font-size: 14px; color: #e0e7ff; }
+#user-bar button { margin: 0 0 0 10px; background: #e0e7ff; color: #253b63; }
+main { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
+.card { background: white; padding: 25px; margin-bottom: 25px; border-radius: 12px; box-shadow: 0 3px 12px #0000000d; }
+h2 { color: #253b63; margin-top: 0; }
+h3 { color: #253b63; }
+.step { display: inline-block; background: #e0e7ff; color: #253b63; border-radius: 4px; padding: 2px 8px; font-size: 13px; margin-right: 6px; vertical-align: middle; }
+label { display: block; font-weight: bold; margin-top: 15px; }
+input, textarea, select { display: block; width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+textarea { min-height: 80px; resize: vertical; }
+button { padding: 10px 16px; margin-top: 15px; margin-right: 8px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+button:disabled { opacity: .6; cursor: wait; }
+.primary { background: #253b63; color: white; }
+.secondary { background: #e0e7ff; color: #253b63; }
+.edit { background: #e6a23c; color: #222; }
+.delete { background: #b42318; color: white; }
+.item { border: 1px solid #e0e5ed; border-radius: 8px; padding: 18px; margin-top: 15px; overflow-wrap: anywhere; }
+.item h3 { margin-top: 0; }
+.item a, .exercise a { color: #2459a9; }
+.hint { color: #64748b; font-size: 14px; line-height: 1.5; font-weight: normal; }
+.message { margin-top: 15px; }
+.error { color: #a32222; }
+.success { color: #176b3a; }
+.warning { color: #8a5300; }
+[hidden] { display: none !important; }
+.methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+.method { margin: 0; padding: 14px; background: white; color: #253b63; border: 1px solid #cbd5e1; font-size: 16px; font-weight: normal; }
+.method.on { background: #253b63; color: white; border-color: #253b63; }
+.panel h3 { margin: 10px 0 8px; }
+.button-link { display: inline-block; padding: 10px 16px; margin-top: 10px; border-radius: 6px; font-weight: bold; text-decoration: none; cursor: pointer; }
+footer { text-align: center; padding: 20px; color: #64748b; }
+
+/* Barre d'enquête */
+.survey-bar { padding: 18px 25px; }
+.survey-bar-grid { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .survey-bar-grid { grid-template-columns: 1fr; } }
+.mini-title { font-size: 13px; font-weight: bold; color: #253b63; text-transform: uppercase; letter-spacing: .03em; margin: 0 0 6px; display: block; }
+.survey-bar select, .survey-bar input { margin-top: 0; }
+
+/* Onglets */
+.tabs { display: flex; gap: 6px; margin: 0 0 20px; border-bottom: 2px solid #cbd5e1; flex-wrap: wrap; }
+.tab { margin: 0 0 -2px; background: transparent; color: #475569; border-radius: 8px 8px 0 0; border: 2px solid transparent; border-bottom: none; padding: 12px 18px; font-size: 15px; }
+.tab[aria-selected="true"] { background: white; color: #253b63; border-color: #cbd5e1; border-bottom: 2px solid white; }
+.tab .count { display: inline-block; background: #e0e7ff; color: #253b63; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+
+/* Étapes */
+.stepper { list-style: none; padding: 0; margin: 15px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 800px) { .stepper { grid-template-columns: 1fr; } }
+.step-btn { margin: 0; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #f8fafc; color: #253b63; border: 2px solid #e0e5ed; padding: 12px 14px; font-weight: normal; }
+.step-btn b { display: block; }
+.step-btn small { display: block; color: #64748b; font-size: 12px; }
+.step-btn .step-num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+.step-btn .step-check { margin-left: auto; font-size: 18px; color: #176b3a; }
+.step-btn[aria-current="step"] { border-color: #253b63; background: white; }
+.step-btn[aria-current="step"] .step-num { background: #253b63; color: white; }
+.step-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.step-nav button { margin-top: 0; }
+.step-nav .step-pos { color: #64748b; font-size: 14px; margin-right: auto; }
+.step-nav .message { flex-basis: 100%; margin-top: 4px; }
+.field-error { display: block; color: #a32222; font-size: 14px; margin-top: 4px; }
+input[aria-invalid="true"] { border-color: #a32222; }
+
+/* Dictée vocale */
+.dictate-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.dictate-btn { margin: 0; padding: 5px 12px; font-size: 13px; background: #eef1f6; color: #253b63; border: 1px solid #cbd5e1; }
+.dictate-btn[aria-pressed="true"] { background: #b42318; color: white; border-color: #b42318; animation: pulse 1.2s infinite; }
+.dictate-status { font-size: 13px; color: #64748b; }
+.dictate-status.error { color: #a32222; }
+@keyframes pulse { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .dictate-btn[aria-pressed="true"] { animation: none; } }
+
+
+/* Enquête */
+.survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 800px) { .survey-grid { grid-template-columns: 1fr; } }
+.participant { background: #f8fafc; border-radius: 8px; padding: 12px 15px; }
+.inline { display: flex; gap: 8px; align-items: end; }
+.inline input { flex: 1; }
+.inline button { margin-top: 6px; white-space: nowrap; }
+.exercises { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 15px; }
+.exercise { border: 1px solid #e0e5ed; border-radius: 8px; padding: 12px 14px; font-size: 14px; position: relative; }
+.exercise.done { border-color: #86c9a0; background: #f2fbf5; }
+.exercise.current { border: 2px solid #253b63; }
+.exercise .num { font-weight: bold; color: #253b63; }
+.exercise .status { display: inline-block; font-size: 12px; font-weight: bold; border-radius: 10px; padding: 2px 8px; margin: 6px 6px 0 0; }
+.status.done { background: #d5f2df; color: #176b3a; }
+.status.todo { background: #eef1f6; color: #475569; }
+.status.related { background: #fff4e5; color: #8a5300; }
+.status.current { background: #253b63; color: white; }
+.legend { font-size: 13px; color: #64748b; }
+
+/* Ex13a */
+.ex13a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 25px; align-items: start; }
+@media (max-width: 800px) { .ex13a { grid-template-columns: 1fr; } }
+.criterion { border-bottom: 1px solid #eef1f6; padding: 12px 0; }
+.criterion:last-child { border-bottom: none; }
+.criterion-name { font-weight: bold; color: #253b63; }
+.criterion-question { font-size: 14px; margin: 4px 0 8px; }
+.scale { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: #64748b; }
+.scale label { display: inline-flex; align-items: center; justify-content: center; margin: 0; width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 50%; cursor: pointer; font-weight: bold; color: #253b63; }
+.scale input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.scale label:has(input:checked) { background: #253b63; border-color: #253b63; color: white; }
+.scale label:has(input:focus-visible) { outline: 2px solid #e6a23c; outline-offset: 2px; }
+.radar-box { position: sticky; top: 15px; text-align: center; }
+.radar-box svg { width: 100%; max-width: 420px; height: auto; }
+.radar-box .summary { font-size: 14px; color: #475569; }
+
+/* Ex13b */
+.blank { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; margin-top: 14px; }
+.blank-num { background: #253b63; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; margin-top: 4px; }
+.blank label { margin-top: 0; }
+.blank textarea { min-height: 54px; }
+.paragraph { background: #f8fafc; border-left: 4px solid #253b63; padding: 15px 18px; line-height: 1.7; border-radius: 0 8px 8px 0; }
+.paragraph mark { background: #e0e7ff; color: #253b63; padding: 1px 4px; border-radius: 3px; }
+.paragraph .empty { background: #fff4e5; color: #8a5300; }
+
+/* Liste */
+.item-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+@media (max-width: 800px) { .item-grid { grid-template-columns: 1fr; } }
+.item svg { width: 100%; height: auto; }
+.scores { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.scores td { padding: 4px 6px; border-bottom: 1px solid #eef1f6; }
+.scores td:last-child { text-align: right; font-weight: bold; color: #253b63; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #e0e7ff; color: #253b63; margin-left: 6px; vertical-align: middle; }
+.badge.local { background: #fff4e5; color: #8a5300; }
+details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top: 10px; }
+</style>
 </head>
+
 <body>
-    <div class="app-shell">
-        <aside class="sidebar">
-            <a class="brand" href="/app/">
-                <div class="brand-icon">W</div>
-                <div>
-                    <strong>WebCognitive</strong>
-                    <span>ENGINE RAG</span>
-                </div>
-            </a>
 
-            <button id="new-chat" class="new-chat">
-                <span>＋</span> Nouvelle conversation
-            </button>
-
-            <div class="sidebar-section">
-                <p class="section-label">VOTRE ASSISTANT</p>
-                <div class="nav-item active">
-                    <span>✳</span> Chat documentaire
-                </div>
-                <a class="nav-item" href="/analytics">
-                    <span>▥</span> Tableau de bord
-                </a>
-            </div>
-
-            <div class="sidebar-bottom">
-                <div class="status-indicator">
-                    <span id="status-dot" class="status-dot"></span>
-                    <div>
-                        <strong id="status-text">Vérification...</strong>
-                        <span>API locale FastAPI</span>
-                    </div>
-                </div>
-                <p class="privacy-note">Vos questions sont traitées par votre moteur RAG local.</p>
-            </div>
-        </aside>
-
-        <main class="main-content" id="main">
-            <header class="topbar">
-                <div>
-                    <span class="eyebrow">VOTRE ESPACE DOCUMENTAIRE</span>
-                    <h1>Assistant intelligent</h1>
-                </div>
-                <div class="topbar-actions">
-                    <a class="dash-link" href="/analytics">▥ Tableau de bord</a>
-                    <span class="local-badge"><span></span> Modèle local</span>
-                </div>
-            </header>
-
-            <section id="chat-messages" class="chat-messages" aria-live="polite">
-                <div id="welcome" class="welcome">
-                    <div class="welcome-icon">✳</div>
-                    <p class="eyebrow">BIENVENUE DANS WEBCOGNITIVE</p>
-                    <h2>Vos documents.<br><span>Des réponses plus utiles.</span></h2>
-                    <p class="welcome-description">
-                        Posez une question en langage naturel. L'assistant recherche
-                        les passages pertinents et vous présente les sources utilisées.
-                    </p>
-
-                    <p id="corpus-info" class="corpus-info" hidden></p>
-
-                    <div class="suggestions">
-                        <button class="suggestion" data-question="Quel objectif de puissance photovoltaïque installée la PPE 3 fixe-t-elle pour 2030 ?">
-                            <span aria-hidden="true">↗</span>
-                            <span>Quel objectif photovoltaïque la PPE 3 fixe-t-elle pour 2030 ?</span>
-                        </button>
-                        <button class="suggestion" data-question="Quelle était la production éolienne en mer en France en 2025 ?">
-                            <span aria-hidden="true">↗</span>
-                            <span>Quelle était la production éolienne en mer en 2025 ?</span>
-                        </button>
-                        <button class="suggestion" data-question="Quels sont les objectifs de la PPE 3 pour l'éolien en mer ?">
-                            <span aria-hidden="true">↗</span>
-                            <span>Quels objectifs la PPE 3 fixe-t-elle pour l'éolien en mer ?</span>
-                        </button>
-                        <button class="suggestion" data-question="Quels sont les principaux sujets abordés dans les documents ?">
-                            <span aria-hidden="true">↗</span>
-                            <span>Quels sont les principaux sujets du corpus ?</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="composer-area">
-                <form id="chat-form" class="composer">
-                    <textarea
-                        id="question-input"
-                        rows="1"
-                        maxlength="2000"
-                        placeholder="Posez votre question sur les documents..."
-                        aria-label="Votre question"
-                        required
-                    ></textarea>
-                    <div class="composer-footer">
-                        <span>Entrée pour envoyer · Maj+Entrée pour un retour à la ligne</span>
-                        <button id="send-button" class="send-button" type="submit">
-                            Envoyer <span aria-hidden="true">↑</span>
-                        </button>
-                    </div>
-                </form>
-                <p class="disclaimer">
-                    Une réponse générée par IA peut contenir des erreurs. Vérifiez les sources.
-                </p>
-            </section>
-        </main>
+<header>
+  <div>
+    <h1>Artificial Inquiries — Ex13</h1>
+    <p data-i18n="subtitle"></p>
+  </div>
+  <div class="header-right">
+    <div class="lang-switch" role="group" aria-label="Langue / Language">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
+    <div id="user-bar" hidden>
+      <span id="user-label"></span>
+      <button id="logout-button" type="button" data-i18n="logout"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- CONNEXION -->
+  <section class="card" id="login-card">
+    <h2 data-i18n="loginTitle"></h2>
+    <p data-i18n="loginIntro"></p>
+
+    <div class="methods" role="tablist">
+      <button type="button" class="method on" data-method="omeka">Omeka S</button>
+      <button type="button" class="method" data-method="cas">CAS Paris 8</button>
+      <button type="button" class="method" data-method="github">GitHub</button>
+      <button type="button" class="method" data-method="google">Google</button>
+    </div>
+
+    <div class="panel" id="panel-omeka">
+      <h3 data-i18n="omekaLogin"></h3>
+      <p class="hint" data-i18n-html="omekaHint"></p>
+      <form id="login-form">
+        <label for="key-identity" data-i18n="keyIdentity"></label>
+        <input id="key-identity" autocomplete="off" required>
+        <label for="key-credential" data-i18n="keyCredential"></label>
+        <input id="key-credential" type="password" autocomplete="off" required>
+        <button class="primary" id="login-button" type="submit" data-i18n="login"></button>
+      </form>
+    </div>
+
+    <div class="panel" id="panel-cas" hidden>
+      <h3 data-i18n="casLogin"></h3>
+      <p data-i18n="casHint"></p>
+      <a class="primary button-link" data-auth="cas" data-i18n="continue"></a>
+    </div>
+    <div class="panel" id="panel-github" hidden>
+      <h3 data-i18n="githubLogin"></h3>
+      <p data-i18n="githubHint"></p>
+      <a class="primary button-link" data-auth="github" data-i18n="continue"></a>
+    </div>
+    <div class="panel" id="panel-google" hidden>
+      <h3 data-i18n="googleLogin"></h3>
+      <p data-i18n="googleHint"></p>
+      <a class="primary button-link" data-auth="google" data-i18n="continue"></a>
+    </div>
+
+    <p id="login-message" class="message" role="status"></p>
+  </section>
+
+  <!-- APPLICATION -->
+  <div id="app" hidden>
+
+    <!-- ENQUÊTE EN COURS (visible dans tous les onglets) -->
+    <section class="card survey-bar" id="survey-card">
+      <div class="survey-bar-grid">
+        <div>
+          <div class="mini-title" data-i18n="participantTitle"></div>
+          <div class="participant" id="participant-box"></div>
+        </div>
+        <div>
+          <label for="survey-select" class="mini-title" data-i18n="currentSurvey"></label>
+          <select id="survey-select"></select>
+        </div>
+        <div>
+          <label for="survey-title" class="mini-title" data-i18n="newSurvey"></label>
+          <div class="inline">
+            <input id="survey-title" maxlength="200">
+            <button class="secondary" id="survey-create" type="button" data-i18n="createSurvey"></button>
+          </div>
+        </div>
+      </div>
+      <p id="survey-message" class="message" role="status"></p>
+    </section>
+
+    <!-- ONGLETS -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" class="tab" id="tab-mine" data-tab="mine" aria-controls="panel-mine"></button>
+      <button type="button" role="tab" class="tab" id="tab-exercises" data-tab="exercises" aria-controls="panel-exercises"></button>
+      <button type="button" role="tab" class="tab" id="tab-works" data-tab="works" aria-controls="panel-works"></button>
+    </nav>
+
+    <!-- ONGLET 1 : MON EXERCICE -->
+    <div role="tabpanel" id="panel-mine" aria-labelledby="tab-mine">
+
+      <section class="card">
+        <h2><span id="form-title"></span></h2>
+        <p class="hint" data-i18n="stepsIntro"></p>
+        <ol class="stepper" id="stepper">
+          <li><button type="button" class="step-btn" data-step="1"><span class="step-num">1</span><span><b data-i18n="step1"></b><small>Ex13 — Setting Up the Example</small></span><span class="step-check"></span></button></li>
+          <li><button type="button" class="step-btn" data-step="2"><span class="step-num">2</span><span><b data-i18n="step2"></b><small>Ex13a — Mapping Exemplary Patterns</small></span><span class="step-check"></span></button></li>
+          <li><button type="button" class="step-btn" data-step="3"><span class="step-num">3</span><span><b data-i18n="step3"></b><small>Ex13b — Fill in the Blanks</small></span><span class="step-check"></span></button></li>
+        </ol>
+      </section>
+
+      <form id="work-form" novalidate>
+
+        <!-- ÉTAPE 1 : EX13 -->
+        <section class="card step-panel" data-step="1">
+          <h2><span class="step">Ex13</span>Setting Up the Example</h2>
+          <p class="hint" data-i18n="ex13Intro"></p>
+
+          <label for="title" data-i18n="fTitle"></label>
+          <input id="title" name="title" maxlength="250">
+
+          <label for="genre" data-i18n="fGenre"></label>
+          <input id="genre" name="genre">
+
+          <label for="domain" data-i18n="fDomain"></label>
+          <input id="domain" name="domain">
+
+          <label for="description" data-i18n="fContext"></label>
+          <textarea id="description" name="description"></textarea>
+
+          <label for="url" data-i18n="fUrl"></label>
+          <input id="url" name="url" type="url" inputmode="url" placeholder="https://fr.wikipedia.org" aria-describedby="url-help url-error">
+          <span class="hint" id="url-help" data-i18n="urlHelp"></span>
+          <span class="field-error" id="url-error" role="alert"></span>
+
+          <label for="task" data-i18n="fTask"></label>
+          <textarea id="task" name="task"></textarea>
+
+          <button class="secondary" id="example-button" type="button" data-i18n="example"></button>
+        </section>
+
+        <!-- ÉTAPE 2 : EX13A -->
+        <section class="card step-panel" data-step="2">
+          <h2><span class="step">Ex13a</span>Mapping Exemplary Patterns — Playground</h2>
+          <p class="hint" data-i18n="ex13aIntro"></p>
+
+          <div class="ex13a">
+            <div id="criteria"></div>
+            <div class="radar-box">
+              <h3>The Radar Graph</h3>
+              <div id="radar-preview"></div>
+              <p class="summary" id="radar-summary"></p>
+            </div>
+          </div>
+
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes"></textarea>
+        </section>
+
+        <!-- ÉTAPE 3 : EX13B -->
+        <section class="card step-panel" data-step="3">
+          <h2><span class="step">Ex13b</span>Fill in the Blanks</h2>
+          <p class="hint" data-i18n="ex13bIntro"></p>
+
+          <div id="blanks"></div>
+
+          <h3 data-i18n="paragraphTitle"></h3>
+          <div class="paragraph" id="paragraph-preview"></div>
+        </section>
+
+        <!-- NAVIGATION ENTRE ÉTAPES -->
+        <div class="card step-nav">
+          <button type="button" class="secondary" id="prev-step"></button>
+          <span class="step-pos" id="step-pos"></span>
+          <button type="button" class="primary" id="next-step"></button>
+          <button class="primary" id="save-button" type="submit"></button>
+          <button id="cancel-button" type="button" hidden data-i18n="cancelEdit"></button>
+          <p id="form-message" class="message" role="status"></p>
+        </div>
+      </form>
+    </div>
+
+    <!-- ONGLET 2 : EXERCICES DE L'ENQUÊTE -->
+    <div role="tabpanel" id="panel-exercises" aria-labelledby="tab-exercises" hidden>
+      <section class="card">
+        <h2 data-i18n="exercisesTitle"></h2>
+        <p class="legend" data-i18n="exercisesLegend"></p>
+        <p id="exercise-counter" class="hint"></p>
+        <div class="exercises" id="exercise-list"></div>
+      </section>
+    </div>
+
+    <!-- ONGLET 3 : TRAVAUX ENREGISTRÉS -->
+    <div role="tabpanel" id="panel-works" aria-labelledby="tab-works" hidden>
+      <section class="card">
+        <h2 data-i18n="worksTitle"></h2>
+        <p class="hint" data-i18n="worksIntro"></p>
+        <button class="primary" id="reload-button" type="button" data-i18n="reload"></button>
+        <p id="message" class="message" role="status"></p>
+        <p id="counter"></p>
+        <div id="work-list"></div>
+      </section>
+    </div>
+
+  </div>
+</main>
+
+<footer data-i18n="footer"></footer>
+
+<script>
+// =====================================================
+// CONFIGURATION
+// =====================================================
+
+const API_URL = "https://artificial-inquiries-api.ineskasdi03.workers.dev/";
+const DOMAIN_PROPERTY = "artinq:domaineProfessionnel";
+const URL_PROPERTY = "artinq:url";
+const EX13_PROPERTY = "artinq:evaluationPerformance";
+const STORAGE_KEY = "omeka-keys";
+const SURVEY_KEY = "current-enquete";
+const LOCAL_EX13_KEY = "ex13-local";
+const LANG_KEY = "ex13-lang";
+
+const $ = id => document.getElementById(id);
+const WORKER_BASE = API_URL.replace(/\/$/, "");
+
+
+// =====================================================
+// TRADUCTIONS (FR / EN)
+// Les termes anglais sont ceux du modèle (le livre Artificial Inquiries).
+// =====================================================
+
+const I18N = {
+  fr: {
+    subtitle: "Setting Up the Example : choisir, évaluer et justifier un travail exemplaire",
+    logout: "Se déconnecter",
+    connectedVia: "Connecté·e via ",
+    loginTitle: "Connexion",
+    loginIntro: "Choisis ta méthode de connexion. Les données proviennent de l'Omeka S commun.",
+    omekaLogin: "Connexion Omeka S",
+    omekaHint: "Saisis <b>tes</b> clés API Omeka (dans Omeka : <i>Mon compte → Clés API</i>). Elles restent dans cet onglet et sont effacées à sa fermeture.",
+    keyIdentity: "Identifiant de clé (key_identity)",
+    keyCredential: "Clé secrète (key_credential)",
+    login: "Se connecter",
+    checkingKeys: "Vérification des clés auprès d'Omeka...",
+    casLogin: "Connexion CAS Paris 8",
+    casHint: "Tu seras redirigé·e vers le CAS de l'université Paris 8.",
+    githubLogin: "Connexion GitHub",
+    githubHint: "Tu seras redirigé·e vers GitHub pour autoriser l'application.",
+    googleLogin: "Connexion Google",
+    googleHint: "Tu seras redirigé·e vers Google pour choisir ton compte.",
+    continue: "Continuer",
+
+    surveyTitle: "Enquête",
+    participantTitle: "Participant",
+    participantNew: "Participant créé dans Omeka à cette connexion.",
+    participantFound: "Participant retrouvé dans Omeka.",
+    currentSurvey: "Enquête en cours",
+    chooseSurvey: "Choisir une enquête",
+    noSurvey: "— Aucune enquête : crée-en une —",
+    newSurvey: "Nouvelle enquête (titre facultatif)",
+    surveyPlaceholder: "Enquête faite par … le …",
+    createSurvey: "Créer l'enquête",
+    surveyCreated: "Enquête créée et sélectionnée.",
+    surveyLoading: "Chargement du participant et des enquêtes...",
+    exercisesTitle: "Exercices de l'enquête en cours",
+    exercisesLegend: "Exercices dans l'ordre du livre (1 → 13). ✅ fait dans cette enquête · ⬜ à faire · 🔗 lié à l'exercice 13. Chaque carte ouvre l'exercice.",
+    exercisesCount: (done, total) => `${done} exercice(s) fait(s) sur ${total} dans cette enquête.`,
+    chooseSurveyFirst: "Choisis ou crée une enquête pour voir les exercices faits et à faire.",
+    statusDone: "✅ Fait",
+    statusTodo: "⬜ À faire",
+    statusRelated: "🔗 Lié",
+    statusCurrent: "Cet exercice",
+    openExercise: "Ouvrir l'exercice",
+    sourceCode: "Code source",
+    doneOn: "Passation du ",
+
+    worksTitle: "Travaux exemplaires enregistrés dans Omeka S",
+    worksIntro: "Tous les travaux exemplaires de l'Omeka S commun, avec leur radar et leur justification. « Modifier » rouvre le travail dans l'onglet « Mon exercice ».",
+    tabMine: "Mon exercice 13",
+    tabExercises: "Exercices de l'enquête",
+    tabWorks: "Travaux enregistrés",
+    stepsIntro: "L'exercice se fait en 3 étapes. Clique sur une étape pour y aller directement. L'enregistrement, à l'étape 3, crée la passation de l'exercice 13 dans l'enquête en cours.",
+    step1: "Étape 1 — Le travail",
+    step2: "Étape 2 — Les 8 critères",
+    step3: "Étape 3 — La justification",
+    prev: "← Étape précédente",
+    next: "Étape suivante →",
+    stepPos: n => `Étape ${n} sur 3`,
+    urlHelp: "Adresse complète d'une page qui existe, par exemple https://fr.wikipedia.org. Elle est vérifiée à l'enregistrement.",
+    urlInvalid: "URL invalide : écris une adresse complète qui commence par https://, par exemple https://fr.wikipedia.org",
+    dictate: "🎤 Dicter",
+    dictateStop: "⏹ Arrêter",
+    dictateListening: "J'écoute… parle maintenant.",
+    dictateTitle: "Dicter ce champ à voix haute",
+    dictateDenied: "Micro refusé : autorise le micro pour ce site (icône à gauche de l'adresse).",
+    dictateError: "La dictée s'est arrêtée : ",
+    dictateUnsupported: "La dictée vocale n'est pas disponible dans ce navigateur. Utilise Chrome ou Edge.",
+    reload: "Actualiser les travaux",
+    loadingWorks: "Chargement des travaux depuis Omeka S...",
+    loadedWorks: n => `Connexion à Omeka S réussie. Travaux chargés : ${n}.`,
+    loadError: "Impossible de charger les travaux : ",
+    listTitle: "Liste des travaux",
+    listHint: "Pour ajouter un travail, descends jusqu'au formulaire Ex13 sous la liste.",
+    works: n => n + (n > 1 ? " travaux" : " travail"),
+    noWork: "Aucun travail exemplaire trouvé.",
+    unavailable: "Indisponible",
+
+    addWork: "Ajouter un travail exemplaire",
+    editWork: t => "Modifier : " + t,
+    ex13Intro: "Présente le travail choisi et le genre de document professionnel auquel il appartient.",
+    fTitle: "Titre du travail *",
+    fGenre: "Genre / type de document professionnel",
+    fDomain: "Domaine professionnel",
+    fContext: "Contexte et description",
+    fUrl: "URL de référence",
+    fTask: "My task is… (ma tâche)",
+    phTitle: "Ex. : Wikipédia",
+    phGenre: "Ex. : article encyclopédique collaboratif",
+    phDomain: "Ex. : documentation et médiation de l'information",
+    phContext: "Dans quel contexte ce type de document est-il produit ? Pour qui ? Pourquoi l'avoir choisi ?",
+    phTask: "Quelle tâche professionnelle ce travail m'aide-t-il à accomplir ?",
+    phNotes: "Ce que le radar montre : points forts, points faibles, remarques…",
+    example: "Pré-remplir avec l'exemple Wikipédia",
+    exampleLoaded: "Exemple Wikipédia chargé : relis et adapte chaque champ avant d'enregistrer.",
+    ex13aIntro: "Évalue ce type de document selon chaque critère, de 1 à 5. Le radar se met à jour en direct. Les noms anglais sont les termes du modèle.",
+    ex13bIntro: "Explique pourquoi ce travail se distingue en remplissant les 8 blancs. Le paragraphe se construit en dessous.",
+    paragraphTitle: "Paragraphe obtenu",
+    save: "Enregistrer le travail",
+    saveEdit: "Enregistrer les modifications",
+    cancelEdit: "Annuler la modification",
+    titleRequired: "Le titre est obligatoire.",
+    missingScores: names => "Ex13a : il manque une note pour " + names + ".",
+    needSurvey: "Choisis ou crée d'abord une enquête, dans la barre « Enquête en cours » en haut.",
+    saved: "Travail et évaluation Ex13 enregistrés dans Omeka S, passation ajoutée à l'enquête en cours.",
+    savedLocal: "Travail enregistré dans Omeka S. Attention : le Worker n'a pas enregistré l'évaluation Ex13a/b dans Omeka, elle est gardée dans ce navigateur pour l'instant.",
+    deleted: "Travail supprimé dans Omeka S.",
+    confirmDelete: (t, id) => `Confirmer la suppression de "${t}" (identifiant ${id}) ? Cette action est irréversible.`,
+    error: "Erreur : ",
+    edit: "Modifier",
+    delete: "Supprimer",
+    genre: "Genre de document",
+    domain: "Domaine professionnel",
+    context: "Contexte",
+    task: "My task is",
+    notSet: "Non renseigné",
+    reference: "Consulter la référence",
+    badgeOmeka: "Évaluation Ex13a/b",
+    badgeLocal: "Évaluation (copie locale)",
+    scoresTitle: "Ex13a — Notes des 8 critères",
+    whyTitle: "Ex13b — Pourquoi ce travail est exemplaire",
+    noEval: "Pas encore d'évaluation Ex13a / Ex13b pour ce travail. Clique sur « Modifier » pour l'ajouter.",
+    omekaId: "Identifiant Omeka S : ",
+    chooseScore: "Choisis une note pour chaque critère.",
+    scoredCount: n => n + " critère(s) sur 8 notés.",
+    summary: (avg, max, maxNames, min, minNames) => `Moyenne : ${avg} / 5. Points forts (${max}) : ${maxNames}. Plus faible (${min}) : ${minNames}.`,
+    footer: "Artificial Inquiries — Exercice 13 — Projet WebCognitive"
+  },
+  en: {
+    subtitle: "Setting Up the Example: choose, assess and justify an exemplary work",
+    logout: "Log out",
+    connectedVia: "Connected via ",
+    loginTitle: "Log in",
+    loginIntro: "Choose how to log in. The data comes from the shared Omeka S.",
+    omekaLogin: "Omeka S login",
+    omekaHint: "Enter <b>your</b> Omeka API keys (in Omeka: <i>My account → API keys</i>). They stay in this tab and are erased when it closes.",
+    keyIdentity: "Key identity (key_identity)",
+    keyCredential: "Key credential (key_credential)",
+    login: "Log in",
+    checkingKeys: "Checking the keys with Omeka...",
+    casLogin: "CAS Paris 8 login",
+    casHint: "You will be redirected to the Paris 8 University CAS.",
+    githubLogin: "GitHub login",
+    githubHint: "You will be redirected to GitHub to authorise the application.",
+    googleLogin: "Google login",
+    googleHint: "You will be redirected to Google to choose your account.",
+    continue: "Continue",
+
+    surveyTitle: "Inquiry",
+    participantTitle: "Participant",
+    participantNew: "Participant created in Omeka at this login.",
+    participantFound: "Participant found in Omeka.",
+    currentSurvey: "Current inquiry",
+    chooseSurvey: "Choose an inquiry",
+    noSurvey: "— No inquiry yet: create one —",
+    newSurvey: "New inquiry (title optional)",
+    surveyPlaceholder: "Inquiry by … on …",
+    createSurvey: "Create inquiry",
+    surveyCreated: "Inquiry created and selected.",
+    surveyLoading: "Loading participant and inquiries...",
+    exercisesTitle: "Exercises of the current inquiry",
+    exercisesLegend: "Exercises in the book's order (1 → 13). ✅ done in this inquiry · ⬜ to do · 🔗 related to exercise 13. Each card opens the exercise.",
+    exercisesCount: (done, total) => `${done} of ${total} exercise(s) done in this inquiry.`,
+    chooseSurveyFirst: "Choose or create an inquiry to see the exercises done and to do.",
+    statusDone: "✅ Done",
+    statusTodo: "⬜ To do",
+    statusRelated: "🔗 Related",
+    statusCurrent: "This exercise",
+    openExercise: "Open the exercise",
+    sourceCode: "Source code",
+    doneOn: "Session on ",
+
+    worksTitle: "Exemplary works saved in Omeka S",
+    worksIntro: "All exemplary works in the shared Omeka S, with their radar graph and justification. “Edit” reopens the work in the “My exercise” tab.",
+    tabMine: "My exercise 13",
+    tabExercises: "Inquiry exercises",
+    tabWorks: "Saved works",
+    stepsIntro: "The exercise has 3 steps. Click a step to go straight to it. Saving, at step 3, records the exercise 13 session in the current inquiry.",
+    step1: "Step 1 — The work",
+    step2: "Step 2 — The 8 criteria",
+    step3: "Step 3 — The justification",
+    prev: "← Previous step",
+    next: "Next step →",
+    stepPos: n => `Step ${n} of 3`,
+    urlHelp: "Full address of a page that exists, e.g. https://en.wikipedia.org. It is checked when you save.",
+    urlInvalid: "Invalid URL: write a full address starting with https://, e.g. https://en.wikipedia.org",
+    dictate: "🎤 Dictate",
+    dictateStop: "⏹ Stop",
+    dictateListening: "Listening… speak now.",
+    dictateTitle: "Dictate this field out loud",
+    dictateDenied: "Microphone blocked: allow the microphone for this site (icon left of the address bar).",
+    dictateError: "Dictation stopped: ",
+    dictateUnsupported: "Voice dictation is not available in this browser. Use Chrome or Edge.",
+    reload: "Reload works",
+    loadingWorks: "Loading works from Omeka S...",
+    loadedWorks: n => `Connected to Omeka S. Works loaded: ${n}.`,
+    loadError: "Could not load the works: ",
+    listTitle: "List of works",
+    listHint: "To add a work, scroll down to the Ex13 form below the list.",
+    works: n => n + (n > 1 ? " works" : " work"),
+    noWork: "No exemplary work found.",
+    unavailable: "Unavailable",
+
+    addWork: "Add an exemplary work",
+    editWork: t => "Edit: " + t,
+    ex13Intro: "Present the chosen work and the genre of professional writing it belongs to.",
+    fTitle: "Title of the work *",
+    fGenre: "Genre / type of professional document",
+    fDomain: "Professional field",
+    fContext: "Context and description",
+    fUrl: "Reference URL",
+    fTask: "My task is…",
+    phTitle: "E.g. Wikipedia",
+    phGenre: "E.g. collaborative encyclopedia article",
+    phDomain: "E.g. documentation and information mediation",
+    phContext: "In what context is this type of document produced? For whom? Why did you choose it?",
+    phTask: "Which professional task does this work help me accomplish?",
+    phNotes: "What the radar shows: strengths, weaknesses, remarks…",
+    example: "Fill in with the Wikipedia example",
+    exampleLoaded: "Wikipedia example loaded: read and adapt each field before saving.",
+    ex13aIntro: "Evaluate this type of document against each criterion, from 1 to 5. The radar graph updates live.",
+    ex13bIntro: "Reflect on why your exemplary work stands out by filling in the 8 blanks. The paragraph is built below.",
+    paragraphTitle: "Resulting paragraph",
+    save: "Save the work",
+    saveEdit: "Save changes",
+    cancelEdit: "Cancel editing",
+    titleRequired: "The title is required.",
+    missingScores: names => "Ex13a: a score is missing for " + names + ".",
+    needSurvey: "First choose or create an inquiry in the “Current inquiry” bar at the top.",
+    saved: "Work and Ex13 assessment saved in Omeka S, session added to the current inquiry.",
+    savedLocal: "Work saved in Omeka S. Warning: the Worker did not save the Ex13a/b assessment in Omeka, it is kept in this browser for now.",
+    deleted: "Work deleted from Omeka S.",
+    confirmDelete: (t, id) => `Delete "${t}" (id ${id})? This cannot be undone.`,
+    error: "Error: ",
+    edit: "Edit",
+    delete: "Delete",
+    genre: "Genre of document",
+    domain: "Professional field",
+    context: "Context",
+    task: "My task is",
+    notSet: "Not provided",
+    reference: "Open the reference",
+    badgeOmeka: "Ex13a/b assessment",
+    badgeLocal: "Assessment (local copy)",
+    scoresTitle: "Ex13a — Scores for the 8 criteria",
+    whyTitle: "Ex13b — Why this work is exemplary",
+    noEval: "No Ex13a / Ex13b assessment yet for this work. Click “Edit” to add one.",
+    omekaId: "Omeka S id: ",
+    chooseScore: "Choose a score for each criterion.",
+    scoredCount: n => n + " of 8 criteria scored.",
+    summary: (avg, max, maxNames, min, minNames) => `Average: ${avg} / 5. Strengths (${max}): ${maxNames}. Weakest (${min}): ${minNames}.`,
+    footer: "Artificial Inquiries — Exercise 13 — WebCognitive project"
+  }
+};
+
+let lang = (() => {
+  try { const l = localStorage.getItem(LANG_KEY); if (l === "fr" || l === "en") return l; } catch (_) {}
+  return "fr";
+})();
+
+function t(key, ...args) {
+  const v = (I18N[lang] && I18N[lang][key]) ?? I18N.fr[key];
+  return typeof v === "function" ? v(...args) : v;
+}
+
+// Les 8 critères de l'Ex13a : nom anglais du modèle, traduction française
+const CRITERIA = [
+  { key: "frequency", name: "Frequency", fr: "Fréquence",
+    q: { en: "How often is this type of text produced or encountered in your profession?",
+         fr: "À quelle fréquence ce type de texte est-il produit ou rencontré dans votre profession ?" },
+    low: { en: "exceptionally", fr: "exceptionnellement" }, high: { en: "routinely", fr: "de façon routinière" } },
+  { key: "professionalStakes", name: "Professional Stakes", fr: "Enjeux professionnels",
+    q: { en: "How significant are the consequences of success or failure of this type of text for your professional reputation?",
+         fr: "Quelle est l'importance des conséquences d'une réussite ou d'un échec de ce type de texte pour votre réputation professionnelle ?" },
+    low: { en: "low impact", fr: "impact faible" }, high: { en: "critical", fr: "critique" } },
+  { key: "expertiseRequired", name: "Expertise Required", fr: "Expertise requise",
+    q: { en: "Does the exemplary work require specialised knowledge or skills?",
+         fr: "Le travail exemplaire demande-t-il des connaissances ou des compétences spécialisées ?" },
+    low: { en: "basic knowledge", fr: "connaissances de base" }, high: { en: "high level of specialisation", fr: "haut niveau de spécialisation" } },
+  { key: "effortResources", name: "Effort and Resources", fr: "Effort et ressources",
+    q: { en: "How resource-intensive is the production of this type of text (time, effort, tools)?",
+         fr: "Quelles ressources la production de ce type de texte demande-t-elle (temps, effort, outils) ?" },
+    low: { en: "minimal effort", fr: "effort minimal" }, high: { en: "significant investment", fr: "investissement important" } },
+  { key: "collaboration", name: "Collaboration", fr: "Collaboration",
+    q: { en: "How collaborative is the writing of such a text?",
+         fr: "À quel point l'écriture d'un tel texte est-elle collaborative ?" },
+    low: { en: "independent", fr: "individuelle" }, high: { en: "highly collaborative", fr: "très collaborative" } },
+  { key: "errorTolerance", name: "Error Tolerance", fr: "Tolérance à l'erreur",
+    q: { en: "How critical is it for this type of document to be perfect, meaning no errors?",
+         fr: "À quel point est-il essentiel que ce type de document soit parfait, c'est-à-dire sans erreur ?" },
+    low: { en: "tolerates errors", fr: "tolère les erreurs" }, high: { en: "no room for error", fr: "aucune marge d'erreur" } },
+  { key: "standardisation", name: "Standardisation", fr: "Standardisation",
+    q: { en: "How standardised is this type of text?",
+         fr: "À quel point ce type de texte est-il standardisé ?" },
+    low: { en: "highly context-dependent", fr: "très dépendant du contexte" }, high: { en: "highly standardised", fr: "très standardisé" } },
+  { key: "professionalPride", name: "Professional Pride", fr: "Fierté professionnelle",
+    q: { en: "How much does this type of document contribute to a sense of professional accomplishment?",
+         fr: "Dans quelle mesure ce type de document contribue-t-il à un sentiment d'accomplissement professionnel ?" },
+    low: { en: "low level of pride", fr: "faible fierté" }, high: { en: "high level of pride", fr: "grande fierté" } }
+];
+
+const critName = c => lang === "fr" ? c.fr : c.name;
+
+// Les 8 blancs de l'Ex13b : début de phrase et aide, en anglais (livre) et en français
+const BLANKS = [
+  { key: "primaryContribution",
+    before: { en: "This work is exemplary because it", fr: "Ce travail est exemplaire parce qu'il" },
+    hint: { en: "Primary contribution", fr: "Contribution principale" } },
+  { key: "professionalField",
+    before: { en: ", which is crucial in the field of", fr: ", ce qui est essentiel dans le domaine de" },
+    hint: { en: "Profession / discipline", fr: "Profession / discipline" } },
+  { key: "problemChallenge",
+    before: { en: ". It addresses", fr: ". Il répond à" },
+    hint: { en: "Specific problem or challenge", fr: "Problème ou défi précis" } },
+  { key: "distinctiveSolution",
+    before: { en: ", offering", fr: ", en proposant" },
+    hint: { en: "Unique solution or perspective", fr: "Solution ou perspective originale" } },
+  { key: "distinctiveQuality",
+    before: { en: ". The work stands out due to its", fr: ". Ce travail se distingue par" },
+    hint: { en: "Distinctive quality", fr: "Qualité distinctive" } },
+  { key: "professionalValues",
+    before: { en: " and reflects", fr: " et reflète" },
+    hint: { en: "Some professional values or standards", fr: "Valeurs ou normes professionnelles" } },
+  { key: "aspectToEmulate",
+    before: { en: ". What I would most like to emulate from this work is", fr: ". Ce que j'aimerais le plus reproduire de ce travail, c'est" },
+    hint: { en: "Aspect to emulate", fr: "Aspect à imiter" } },
+  { key: "alignment",
+    before: { en: ", as it aligns with", fr: ", car cela rejoint" },
+    hint: { en: "Reason it resonates with your goals or practices", fr: "Pourquoi cela rejoint mes objectifs ou mes pratiques" } }
+];
+
+const EXAMPLE = {
+  fr: {
+    title: "Wikipédia",
+    genre: "Article encyclopédique collaboratif",
+    domain: "Documentation et médiation de l'information",
+    description: "Wikipédia est une encyclopédie en ligne, gratuite et multilingue, rédigée et corrigée par ses contributeurs. Chaque article suit des règles communes (neutralité, vérifiabilité, sources) et garde l'historique de toutes ses modifications.",
+    task: "Produire une documentation claire, sourcée et réutilisable, que d'autres personnes peuvent compléter et corriger.",
+    notes: "Profil d'un document très fréquent, très collaboratif et exigeant sur la fiabilité, mais accessible : l'expertise requise est la note la plus basse.",
+    blanks: {
+      primaryContribution: "rend accessible à tous un savoir encyclopédique gratuit et mis à jour en continu",
+      professionalField: "la documentation et de la médiation de l'information",
+      problemChallenge: "la diffusion de connaissances fiables à grande échelle",
+      distinctiveSolution: "un modèle d'écriture ouvert, où chacun peut contribuer, corriger et discuter les contenus",
+      distinctiveQuality: "sa traçabilité : l'historique des modifications et les pages de discussion sont publics",
+      professionalValues: "des valeurs comme la neutralité, la vérifiabilité, la transparence et l'amélioration continue",
+      aspectToEmulate: "sa manière de structurer l'information et de documenter chaque contribution",
+      alignment: "mon objectif de produire une documentation compréhensible, vérifiable et réutilisable"
+    }
+  },
+  en: {
+    title: "Wikipedia",
+    genre: "Collaborative encyclopedia article",
+    domain: "Documentation and information mediation",
+    description: "Wikipedia is a free, multilingual online encyclopedia written and corrected by its contributors. Every article follows shared rules (neutrality, verifiability, sources) and keeps the history of all its changes.",
+    task: "Producing clear, sourced and reusable documentation that other people can complete and correct.",
+    notes: "Profile of a very frequent, highly collaborative document with high reliability standards, yet accessible: expertise required is the lowest score.",
+    blanks: {
+      primaryContribution: "makes free, continuously updated encyclopedic knowledge accessible to everyone",
+      professionalField: "documentation and information mediation",
+      problemChallenge: "the large-scale dissemination of reliable knowledge",
+      distinctiveSolution: "an open writing model where anyone can contribute, correct and discuss content",
+      distinctiveQuality: "traceability: the edit history and talk pages are public",
+      professionalValues: "values such as neutrality, verifiability, transparency and continuous improvement",
+      aspectToEmulate: "the way it structures information and documents every contribution",
+      alignment: "my goal of producing understandable, verifiable and reusable documentation"
+    }
+  },
+  common: {
+    url: "https://fr.wikipedia.org",
+    scores: { frequency: 5, professionalStakes: 4, expertiseRequired: 3, effortResources: 4, collaboration: 5, errorTolerance: 5, standardisation: 4, professionalPride: 4 }
+  }
+};
+
+const list = $("work-list");
+const message = $("message");
+const counter = $("counter");
+const reloadButton = $("reload-button");
+const form = $("work-form");
+const saveButton = $("save-button");
+const cancelButton = $("cancel-button");
+let editingId = null;
+let editingTitle = "";
+let lastItems = [];
+let lastExercises = null;
+let currentStep = 1;
+let currentTab = "mine";
+const TAB_KEY = "ex13-tab";
+
+
+// =====================================================
+// LANGUE
+// =====================================================
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("title").placeholder = t("phTitle");
+  $("genre").placeholder = t("phGenre");
+  $("domain").placeholder = t("phDomain");
+  $("description").placeholder = t("phContext");
+  $("task").placeholder = t("phTask");
+  $("notes").placeholder = t("phNotes");
+  $("survey-title").placeholder = t("surveyPlaceholder");
+  stopDictation();
+  updateFormTitle();
+  buildCriteria();
+  buildBlanks();
+  setupDictation();
+  updatePreviews();
+  renderTabs();
+  showStep(currentStep, false);
+  showLoggedIn(!$("app").hidden);
+  renderSurveyOptions();
+  if (lastExercises) renderExercises(lastExercises);
+  if (lastItems.length || !$("app").hidden) renderWorks(lastItems);
+}
+
+document.querySelectorAll("[data-lang]").forEach(b => {
+  b.addEventListener("click", () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    applyLanguage();
+  });
+});
+
+
+// =====================================================
+// FORMULAIRE EX13A ET EX13B
+// =====================================================
+
+function buildCriteria() {
+  const scores = getScores();
+  const box = $("criteria");
+  box.replaceChildren();
+  CRITERIA.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "criterion";
+    addText(div, "div", lang === "fr" ? c.name + " — " + c.fr : c.name).className = "criterion-name";
+    addText(div, "div", c.q[lang]).className = "criterion-question";
+    const scale = document.createElement("div");
+    scale.className = "scale";
+    scale.setAttribute("role", "radiogroup");
+    scale.setAttribute("aria-label", critName(c));
+    addText(scale, "span", "1 : " + c.low[lang]);
+    for (let v = 1; v <= 5; v++) {
+      const label = document.createElement("label");
+      label.title = critName(c) + " : " + v;
+      const input = document.createElement("input");
+      input.type = "radio"; input.name = "score-" + c.key; input.value = v;
+      input.checked = scores[c.key] === v;
+      input.addEventListener("change", updatePreviews);
+      label.append(input, document.createTextNode(v));
+      scale.appendChild(label);
+    }
+    addText(scale, "span", "5 : " + c.high[lang]);
+    div.appendChild(scale);
+    box.appendChild(div);
+  });
+}
+
+function buildBlanks() {
+  const values = getBlanks();
+  const box = $("blanks");
+  box.replaceChildren();
+  BLANKS.forEach((b, i) => {
+    const div = document.createElement("div");
+    div.className = "blank";
+    addText(div, "div", String(i + 1)).className = "blank-num";
+    const field = document.createElement("div");
+    const label = document.createElement("label");
+    label.htmlFor = "blank-" + b.key;
+    label.textContent = "« " + b.before[lang].replace(/^[,.\s]+/, "") + " … »";
+    field.appendChild(label);
+    const hint = addText(field, "span", lang === "fr" ? b.hint.fr + " — " + b.hint.en : b.hint.en);
+    hint.className = "hint";
+    const textarea = document.createElement("textarea");
+    textarea.id = "blank-" + b.key;
+    textarea.value = values[b.key] || "";
+    textarea.addEventListener("input", updatePreviews);
+    field.appendChild(textarea);
+    div.appendChild(field);
+    box.appendChild(div);
+  });
+}
+
+function getScores() {
+  const scores = {};
+  CRITERIA.forEach(c => {
+    const checked = form.querySelector(`input[name="score-${c.key}"]:checked`);
+    scores[c.key] = checked ? Number(checked.value) : null;
+  });
+  return scores;
+}
+
+function setScores(scores = {}) {
+  CRITERIA.forEach(c => {
+    form.querySelectorAll(`input[name="score-${c.key}"]`).forEach(input => {
+      input.checked = Number(input.value) === Number(scores[c.key]);
+    });
+  });
+}
+
+function getBlanks() {
+  const blanks = {};
+  BLANKS.forEach(b => { const el = $("blank-" + b.key); blanks[b.key] = el ? el.value.trim() : ""; });
+  return blanks;
+}
+
+function setBlanks(blanks = {}) {
+  BLANKS.forEach(b => { const el = $("blank-" + b.key); if (el) el.value = blanks[b.key] || ""; });
+}
+
+function buildParagraphText(blanks, l = lang) {
+  let text = "";
+  BLANKS.forEach((b, i) => { text += b.before[l] + " " + (blanks[b.key] || "[" + (i + 1) + "]"); });
+  return text.trim() + ".";
+}
+
+function renderParagraph(container, blanks) {
+  container.replaceChildren();
+  BLANKS.forEach((b, i) => {
+    container.appendChild(document.createTextNode(b.before[lang] + " "));
+    const mark = document.createElement("mark");
+    if (blanks[b.key]) {
+      mark.textContent = blanks[b.key];
+    } else {
+      mark.textContent = "[" + (i + 1) + "] " + b.hint[lang];
+      mark.className = "empty";
+    }
+    container.appendChild(mark);
+  });
+  container.appendChild(document.createTextNode("."));
+}
+
+function radarSummary(scores) {
+  const filled = CRITERIA.filter(c => scores[c.key]);
+  if (!filled.length) return t("chooseScore");
+  if (filled.length < CRITERIA.length) return t("scoredCount", filled.length);
+  const values = CRITERIA.map(c => scores[c.key]);
+  const max = Math.max(...values), min = Math.min(...values);
+  const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+  const names = v => CRITERIA.filter(c => scores[c.key] === v).map(critName).join(", ");
+  return t("summary", lang === "fr" ? avg.replace(".", ",") : avg, max, names(max), min, names(min));
+}
+
+function updatePreviews() {
+  const scores = getScores();
+  $("radar-preview").replaceChildren(drawRadar(scores, 420));
+  $("radar-summary").textContent = radarSummary(scores);
+  renderParagraph($("paragraph-preview"), getBlanks());
+  if (document.querySelector(".step-btn")) updateStepChecks();
+}
+
+
+// =====================================================
+// GRAPHIQUE RADAR (SVG)
+// =====================================================
+
+function drawRadar(scores, size = 420) {
+  const NS = "http://www.w3.org/2000/svg";
+  const padX = size < 350 ? 235 : 190, padY = 45;
+  const width = size + padX * 2, height = size + padY * 2;
+  const cx = width / 2, cy = height / 2, r = size / 2;
+  const n = CRITERIA.length;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Radar : " + CRITERIA.map(c => critName(c) + " " + (scores[c.key] || "—")).join(", "));
+
+  const point = (i, value) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [cx + Math.cos(angle) * r * value / 5, cy + Math.sin(angle) * r * value / 5];
+  };
+  const el = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    svg.appendChild(e);
+    return e;
+  };
+
+  for (let level = 1; level <= 5; level++) {
+    const pts = CRITERIA.map((_, i) => point(i, level).join(",")).join(" ");
+    el("polygon", { points: pts, fill: "none", stroke: level === 5 ? "#94a3b8" : "#e2e8f0", "stroke-width": level === 5 ? 2 : 1 });
+    const [x, y] = point(0, level);
+    el("text", { x: x + 6, y: y + 4, "font-size": 13, fill: "#94a3b8" }).textContent = level;
+  }
+  CRITERIA.forEach((c, i) => {
+    const [x, y] = point(i, 5);
+    el("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: "#e2e8f0" });
+    const [lx, ly] = point(i, 5.4);
+    const anchor = Math.abs(lx - cx) < 5 ? "middle" : (lx > cx ? "start" : "end");
+    el("text", { x: lx, y: ly + 5, "font-size": size < 350 ? 20 : 17, fill: "#253b63", "text-anchor": anchor })
+      .textContent = critName(c) + (scores[c.key] ? " (" + scores[c.key] + ")" : "");
+  });
+  const filled = CRITERIA.every(c => scores[c.key]);
+  const pts = CRITERIA.map((c, i) => point(i, scores[c.key] || 0).join(",")).join(" ");
+  el("polygon", { points: pts, fill: "#253b63", "fill-opacity": filled ? 0.25 : 0.12, stroke: "#253b63", "stroke-width": 3, "stroke-linejoin": "round" });
+  CRITERIA.forEach((c, i) => {
+    if (!scores[c.key]) return;
+    const [x, y] = point(i, scores[c.key]);
+    el("circle", { cx: x, cy: y, r: 6, fill: "#253b63" });
+  });
+  return svg;
+}
+
+
+// =====================================================
+// DICTÉE VOCALE (Web Speech API : Chrome, Edge, Safari)
+// Un bouton « Dicter » sous chaque champ de texte libre.
+// =====================================================
+
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let dictating = null;   // { field, button, status }
+
+function stopDictation() {
+  if (recognition) { try { recognition.stop(); } catch (_) {} }
+}
+
+function endDictation() {
+  if (!dictating) return;
+  dictating.button.setAttribute("aria-pressed", "false");
+  dictating.button.textContent = t("dictate");
+  if (!dictating.status.classList.contains("error")) dictating.status.textContent = "";
+  dictating = null;
+  recognition = null;
+}
+
+function startDictation(field, button, status) {
+  if (dictating) {
+    const same = dictating.field === field;
+    stopDictation();
+    if (same) return;          // 2e clic sur le même bouton = arrêter
+  }
+  recognition = new SpeechRec();
+  recognition.lang = lang === "fr" ? "fr-FR" : "en-US";
+  recognition.interimResults = true;
+  recognition.continuous = true;
+  dictating = { field, button, status };
+  const base = field.value;
+  let finalText = "";
+
+  recognition.onresult = event => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const r = event.results[i];
+      if (r.isFinal) finalText += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    const spoken = (finalText + interim).trim();
+    field.value = base + (base && spoken && !/\s$/.test(base) ? " " : "") + spoken;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  recognition.onerror = event => {
+    status.classList.add("error");
+    status.textContent = ["not-allowed", "service-not-allowed"].includes(event.error)
+      ? t("dictateDenied") : t("dictateError") + event.error;
+  };
+  recognition.onend = endDictation;
+
+  status.classList.remove("error");
+  status.textContent = t("dictateListening");
+  button.setAttribute("aria-pressed", "true");
+  button.textContent = t("dictateStop");
+  try { recognition.start(); } catch (_) { endDictation(); }
+}
+
+// Ajoute le bouton de dictée sous un champ (une seule fois)
+function addDictation(field) {
+  if (!field || field.dataset.dictation) return;
+  field.dataset.dictation = "1";
+  const row = document.createElement("div");
+  row.className = "dictate-row";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dictate-btn";
+  button.setAttribute("aria-pressed", "false");
+  const status = document.createElement("span");
+  status.className = "dictate-status";
+  status.setAttribute("aria-live", "polite");
+  row.append(button, status);
+  field.insertAdjacentElement("afterend", row);
+  if (!SpeechRec) {
+    button.disabled = true;
+    button.title = t("dictateUnsupported");
+  } else {
+    button.addEventListener("click", () => startDictation(field, button, status));
+  }
+  button.textContent = t("dictate");
+}
+
+// Champs de texte libre : texte court + zones de texte + les 8 blancs
+function setupDictation() {
+  ["title", "genre", "domain", "description", "task", "notes"].forEach(id => addDictation($(id)));
+  BLANKS.forEach(b => addDictation($("blank-" + b.key)));
+  document.querySelectorAll(".dictate-btn").forEach(btn => {
+    if (btn.getAttribute("aria-pressed") !== "true") btn.textContent = t("dictate");
+    btn.title = SpeechRec ? t("dictateTitle") : t("dictateUnsupported");
+  });
+}
+
+
+// =====================================================
+// ONGLETS
+// =====================================================
+
+function renderTabs() {
+  const set = (id, label, count) => {
+    const b = $(id);
+    b.textContent = label;
+    if (count !== null && count !== undefined) {
+      const c = document.createElement("span");
+      c.className = "count"; c.textContent = count;
+      b.appendChild(c);
+    }
+  };
+  const done = lastExercises ? lastExercises.filter(e => e.done).length + "/" + lastExercises.length : null;
+  set("tab-mine", t("tabMine"));
+  set("tab-exercises", t("tabExercises"), done);
+  set("tab-works", t("tabWorks"), $("app").hidden ? null : lastItems.length);
+}
+
+function showTab(name) {
+  currentTab = name;
+  try { sessionStorage.setItem(TAB_KEY, name); } catch (_) {}
+  document.querySelectorAll(".tab").forEach(b => {
+    const on = b.dataset.tab === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  ["mine", "exercises", "works"].forEach(n => { $("panel-" + n).hidden = n !== name; });
+}
+
+document.querySelectorAll(".tab").forEach(b => {
+  b.addEventListener("click", () => showTab(b.dataset.tab));
+  b.addEventListener("keydown", e => {
+    const tabs = [...document.querySelectorAll(".tab")];
+    const i = tabs.indexOf(b);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); showTab(next.dataset.tab);
+    }
+  });
+});
+
+
+// =====================================================
+// ÉTAPES 1 / 2 / 3 DE L'EXERCICE
+// =====================================================
+
+function stepComplete(n) {
+  if (n === 1) return !!$("title").value.trim();
+  if (n === 2) { const s = getScores(); return CRITERIA.every(c => s[c.key]); }
+  if (n === 3) { const b = getBlanks(); return BLANKS.every(x => b[x.key]); }
+  return false;
+}
+
+function updateStepChecks() {
+  document.querySelectorAll(".step-btn").forEach(b => {
+    b.querySelector(".step-check").textContent = stepComplete(Number(b.dataset.step)) ? "✓" : "";
+  });
+}
+
+function showStep(n, scroll = true) {
+  stopDictation();
+  currentStep = Math.min(3, Math.max(1, n));
+  document.querySelectorAll(".step-panel").forEach(p => { p.hidden = Number(p.dataset.step) !== currentStep; });
+  document.querySelectorAll(".step-btn").forEach(b => {
+    if (Number(b.dataset.step) === currentStep) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  });
+  $("prev-step").textContent = t("prev");
+  $("next-step").textContent = t("next");
+  $("prev-step").hidden = currentStep === 1;
+  $("next-step").hidden = currentStep === 3;
+  saveButton.hidden = currentStep !== 3;
+  $("step-pos").textContent = t("stepPos", currentStep);
+  updateStepChecks();
+  if (scroll) $("stepper").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => showStep(Number(b.dataset.step))));
+$("prev-step").addEventListener("click", () => showStep(currentStep - 1));
+$("next-step").addEventListener("click", () => showStep(currentStep + 1));
+["title", "url"].forEach(id => $(id).addEventListener("input", () => { updateStepChecks(); if (id === "url") setUrlError(""); }));
+
+// Vérification de forme de l'URL (le Worker vérifie en plus qu'elle existe)
+function isWellFormedUrl(value) {
+  if (/\s/.test(value)) return false;
+  let u;
+  try { u = new URL(value); } catch (_) { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const labels = u.hostname.split(".");
+  if (labels.length < 2 || labels.some(l => !l)) return false;
+  const tld = labels[labels.length - 1];
+  return /^[a-z]{2,}$/i.test(tld) || /^xn--[a-z0-9-]+$/i.test(tld);
+}
+
+function setUrlError(text) {
+  $("url-error").textContent = text;
+  if (text) $("url").setAttribute("aria-invalid", "true");
+  else $("url").removeAttribute("aria-invalid");
+}
+
+
+// =====================================================
+// CONNEXION
+// =====================================================
+
+function getSession() {
+  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY)); } catch (_) { return null; }
+}
+function saveSession(session) {
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
+}
+function clearSession() {
+  try { sessionStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(SURVEY_KEY); } catch (_) {}
+}
+
+function decodeToken(token) {
+  try {
+    let b = token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    const bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (_) { return {}; }
+}
+
+function showLoggedIn(isLoggedIn) {
+  $("login-card").hidden = isLoggedIn;
+  $("app").hidden = !isLoggedIn;
+  $("user-bar").hidden = !isLoggedIn;
+  const session = getSession();
+  $("user-label").textContent = session ? t("connectedVia") + session.label : "";
+}
+
+function logout(text = "") {
+  stopDictation();
+  clearSession();
+  resetForm();
+  list.replaceChildren();
+  lastItems = []; lastExercises = null; surveys = [];
+  showLoggedIn(false);
+  $("login-message").className = "message" + (text ? " error" : "");
+  $("login-message").textContent = text;
+}
+
+document.querySelectorAll(".method").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".method").forEach(b => b.classList.toggle("on", b === button));
+    ["omeka", "cas", "github", "google"].forEach(m => { $("panel-" + m).hidden = m !== button.dataset.method; });
+    $("login-message").textContent = "";
+  });
+});
+
+document.querySelectorAll("[data-auth]").forEach(link => {
+  link.href = WORKER_BASE + "/auth/" + link.dataset.auth;
+});
+
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  saveSession({
+    type: "keys",
+    identity: $("key-identity").value.trim(),
+    credential: $("key-credential").value.trim(),
+    label: "Omeka S"
+  });
+  const loginButton = $("login-button");
+  loginButton.disabled = true;
+  $("login-message").className = "message";
+  $("login-message").textContent = t("checkingKeys");
+  const ok = await loadWorks();
+  loginButton.disabled = false;
+  if (ok) {
+    $("login-form").reset();
+    showLoggedIn(true);
+    loadSurvey();
+  }
+});
+
+$("logout-button").addEventListener("click", () => logout());
+
+function readLoginReturn() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const token = params.get("token");
+  const error = params.get("error");
+  if (!token && !error) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (token) {
+    const info = decodeToken(token);
+    saveSession({ type: "token", token, label: (info.provider || "?") + (info.name ? " (" + info.name + ")" : "") });
+  } else {
+    clearSession();
+    $("login-message").className = "message error";
+    $("login-message").textContent = error;
+  }
+}
+
+
+// =====================================================
+// APPEL AU WORKER
+// =====================================================
+
+async function apiRequest(method, data = null, path = "") {
+  const session = getSession();
+  if (!session) throw Object.assign(new Error("Connexion requise."), { status: 401 });
+
+  const headers = { "Content-Type": "application/json", "Accept": "application/json" };
+  if (session.type === "token") {
+    headers["Authorization"] = "Bearer " + session.token;
+  } else {
+    headers["X-Omeka-Key-Identity"] = session.identity;
+    headers["X-Omeka-Key-Credential"] = session.credential;
+  }
+
+  const options = { method, headers, cache: "no-store" };
+  if (data !== null) options.body = JSON.stringify(data);
+
+  const response = await fetch(WORKER_BASE + "/" + path.replace(/^\//, ""), options);
+  let result;
+  try { result = await response.json(); }
+  catch (_) { throw new Error("Réponse invalide du serveur Cloudflare."); }
+
+  if (!response.ok || !result.success) {
+    throw Object.assign(new Error(result.message || "Une erreur est survenue."), { status: response.status });
+  }
+  return result;
+}
+
+
+// =====================================================
+// ENQUÊTE : participant, enquête en cours, exercices
+// =====================================================
+
+let surveys = [];
+let participant = null;
+
+function currentSurvey() {
+  try { return Number(sessionStorage.getItem(SURVEY_KEY)) || null; } catch (_) { return null; }
+}
+function setCurrentSurvey(id) {
+  try {
+    if (id) sessionStorage.setItem(SURVEY_KEY, String(id));
+    else sessionStorage.removeItem(SURVEY_KEY);
+  } catch (_) {}
+}
+
+function setSurveyMessage(text, type = "") {
+  $("survey-message").className = "message " + type;
+  $("survey-message").textContent = text;
+}
+
+function renderParticipant() {
+  const box = $("participant-box");
+  box.replaceChildren();
+  if (!participant) return;
+  addText(box, "b", participant.title);
+  addText(box, "div", t("omekaId") + participant.id).className = "hint";
+  addText(box, "div", participant.created ? t("participantNew") : t("participantFound")).className = "hint";
+}
+
+function renderSurveyOptions() {
+  const select = $("survey-select");
+  select.replaceChildren();
+  if (!surveys.length) {
+    const o = document.createElement("option");
+    o.value = ""; o.textContent = t("noSurvey");
+    select.appendChild(o);
+    return;
+  }
+  surveys.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.id; o.textContent = s.title + " (#" + s.id + ")";
+    select.appendChild(o);
+  });
+  select.value = String(currentSurvey() || "");
+}
+
+async function loadSurvey() {
+  setSurveyMessage(t("surveyLoading"));
+  try {
+    const result = await apiRequest("GET", null, "session");
+    participant = result.participant;
+    surveys = result.enquetes || [];
+    // Enquête en cours : celle de la session si elle existe encore, sinon la plus récente
+    if (!surveys.some(s => s.id === currentSurvey())) setCurrentSurvey(surveys[0] ? surveys[0].id : null);
+    renderParticipant();
+    renderSurveyOptions();
+    setSurveyMessage("");
+    await loadExercises();
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  }
+}
+
+async function loadExercises() {
+  const id = currentSurvey();
+  if (!id) {
+    lastExercises = null;
+    $("exercise-list").replaceChildren();
+    $("exercise-counter").textContent = t("chooseSurveyFirst");
+    renderTabs();
+    return;
+  }
+  try {
+    const result = await apiRequest("GET", null, "exercices?enquete=" + id);
+    lastExercises = result.exercises || [];
+    renderExercises(lastExercises);
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  }
+}
+
+function exerciseTitle(ex) {
+  return ex.titre[lang] || ex.titre.en || ex.titre.fr || "";
+}
+
+function safeLink(url) {
+  try {
+    const u = new URL(url);
+    return ["http:", "https:"].includes(u.protocol) ? u.href : "";
+  } catch (_) { return ""; }
+}
+
+// « 10.a » -> [10, "a"] ; comparaison numérique puis par lettre
+function exerciseKey(ex) {
+  const m = String(ex.numero || ex.title || "").match(/(\d+)\s*\.?\s*([a-z])?/i);
+  return m ? [Number(m[1]), (m[2] || "").toLowerCase()] : [Infinity, ""];
+}
+function compareExercises(a, b) {
+  const [na, la] = exerciseKey(a), [nb, lb] = exerciseKey(b);
+  return na - nb || la.localeCompare(lb);
+}
+
+function renderExercises(exercises) {
+  const box = $("exercise-list");
+  box.replaceChildren();
+  const done = exercises.filter(e => e.done).length;
+  $("exercise-counter").textContent = t("exercisesCount", done, exercises.length);
+  renderTabs();
+  // Ordre du livre : 1, 2.a, 2.b, 3.a ... 10.a, 11, 12, 13
+  [...exercises].sort(compareExercises).forEach(ex => {
+    const card = document.createElement("div");
+    card.className = "exercise" + (ex.done ? " done" : "") + (ex.current ? " current" : "");
+    addText(card, "div", ex.title).className = "num";
+    const title = exerciseTitle(ex);
+    if (title) addText(card, "div", title);
+    if (ex.editor) addText(card, "div", ex.editor).className = "hint";
+    const statuses = document.createElement("div");
+    const s1 = addText(statuses, "span", ex.done ? t("statusDone") : t("statusTodo"));
+    s1.className = "status " + (ex.done ? "done" : "todo");
+    if (ex.current) addText(statuses, "span", t("statusCurrent")).className = "status current";
+    if (ex.related) addText(statuses, "span", t("statusRelated")).className = "status related";
+    card.appendChild(statuses);
+    if (ex.done && ex.done.date) addText(card, "div", t("doneOn") + ex.done.date).className = "hint";
+    const href = safeLink(ex.url);
+    if (href) {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = t("openExercise") + " ↗";
+      card.appendChild(a);
+    }
+    box.appendChild(card);
+  });
+}
+
+$("survey-select").addEventListener("change", () => {
+  setCurrentSurvey(Number($("survey-select").value) || null);
+  setSurveyMessage("");
+  loadExercises();
+});
+
+$("survey-create").addEventListener("click", async () => {
+  const button = $("survey-create");
+  button.disabled = true;
+  try {
+    const result = await apiRequest("POST", { title: $("survey-title").value.trim() }, "enquetes");
+    $("survey-title").value = "";
+    surveys.unshift(result.enquete);
+    setCurrentSurvey(result.enquete.id);
+    renderSurveyOptions();
+    setSurveyMessage(t("surveyCreated"), "success");
+    await loadExercises();
+  } catch (error) {
+    if (error.status === 401) { logout(error.message); return; }
+    setSurveyMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+
+// =====================================================
+// ÉVALUATION EX13 : lecture depuis Omeka, copie locale de secours
+// =====================================================
+
+function getValue(item, property) {
+  const values = item[property];
+  if (!Array.isArray(values)) return "";
+  return values.map(v => v["@value"] || v["@id"] || "").filter(Boolean).join(", ");
+}
+
+function readLocalEx13() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_EX13_KEY)) || {}; } catch (_) { return {}; }
+}
+function writeLocalEx13(all) {
+  try { localStorage.setItem(LOCAL_EX13_KEY, JSON.stringify(all)); } catch (_) {}
+}
+
+function getEx13(item) {
+  const raw = getValue(item, EX13_PROPERTY);
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      if (data && data.scores) return { data, source: "omeka" };
+    } catch (_) {}
+  }
+  const local = readLocalEx13()[item["o:id"]];
+  return local ? { data: local, source: "local" } : null;
+}
+
+function keepLocalCopyIfNeeded(items, pending) {
+  if (!pending) return false;
+  let target = null;
+  if (pending.id !== null) {
+    target = items.find(i => i["o:id"] === pending.id);
+  } else {
+    target = items.filter(i => (i["o:title"] || "") === pending.title).sort((a, b) => b["o:id"] - a["o:id"])[0];
+  }
+  if (!target) return false;
+  const all = readLocalEx13();
+  if (getValue(target, EX13_PROPERTY)) {
+    delete all[target["o:id"]];
+    writeLocalEx13(all);
+    return false;
+  }
+  all[target["o:id"]] = pending.ex13;
+  writeLocalEx13(all);
+  return true;
+}
+
+
+// =====================================================
+// AFFICHAGE DE LA LISTE
+// =====================================================
+
+function setMessage(text, type = "") {
+  message.className = "message " + type;
+  message.textContent = text;
+}
+
+function setFormMessage(text, type = "") {
+  $("form-message").className = "message " + type;
+  $("form-message").textContent = text;
+}
+
+function addText(parent, tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+function addField(parent, label, value) {
+  const p = document.createElement("p");
+  addText(p, "b", label + " : ");
+  p.appendChild(document.createTextNode(value || t("notSet")));
+  parent.appendChild(p);
+  return p;
+}
+
+function renderWorks(items) {
+  list.replaceChildren();
+  counter.textContent = t("works", items.length);
+  renderTabs();
+  if (!items.length) { addText(list, "p", t("noWork")); return; }
+
+  items.forEach(item => {
+    const ex13 = getEx13(item);
+    const data = ex13 ? ex13.data : null;
+
+    const article = document.createElement("article");
+    article.className = "item";
+    const h3 = addText(article, "h3", item["o:title"] || "—");
+    if (ex13) {
+      const badge = addText(h3, "span", ex13.source === "omeka" ? t("badgeOmeka") : t("badgeLocal"));
+      badge.className = "badge" + (ex13.source === "local" ? " local" : "");
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "item-grid";
+    const left = document.createElement("div");
+    const right = document.createElement("div");
+
+    if (data && data.genre) addField(left, t("genre"), data.genre);
+    addField(left, t("domain"), getValue(item, DOMAIN_PROPERTY));
+    addField(left, t("context"), getValue(item, "dcterms:description"));
+    if (data && data.task) addField(left, t("task"), data.task);
+
+    const href = safeLink(getValue(item, URL_PROPERTY));
+    if (href) {
+      const a = document.createElement("a");
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = t("reference");
+      left.appendChild(a);
+    }
+
+    if (data) {
+      const d1 = document.createElement("details");
+      d1.open = true;
+      addText(d1, "summary", t("scoresTitle"));
+      const table = document.createElement("table");
+      table.className = "scores";
+      CRITERIA.forEach(c => {
+        const tr = document.createElement("tr");
+        addText(tr, "td", critName(c));
+        addText(tr, "td", data.scores && data.scores[c.key] ? data.scores[c.key] + " / 5" : "—");
+        table.appendChild(tr);
+      });
+      d1.appendChild(table);
+      if (data.notes) addField(d1, "Notes", data.notes);
+      left.appendChild(d1);
+
+      const d2 = document.createElement("details");
+      addText(d2, "summary", t("whyTitle"));
+      const para = document.createElement("div");
+      para.className = "paragraph";
+      renderParagraph(para, data.blanks || {});
+      d2.appendChild(para);
+      left.appendChild(d2);
+
+      right.appendChild(drawRadar(data.scores || {}, 300));
+    } else {
+      addText(left, "p", t("noEval")).className = "hint";
+    }
+
+    addText(left, "p", t("omekaId") + item["o:id"]).className = "hint";
+    grid.append(left, right);
+    article.appendChild(grid);
+
+    const editButton = document.createElement("button");
+    editButton.type = "button"; editButton.className = "edit"; editButton.textContent = t("edit");
+    editButton.addEventListener("click", () => startEditing(item));
+    article.appendChild(editButton);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button"; deleteButton.className = "delete"; deleteButton.textContent = t("delete");
+    deleteButton.addEventListener("click", () => deleteWork(item));
+    article.appendChild(deleteButton);
+
+    list.appendChild(article);
+  });
+}
+
+function handleError(error) {
+  if (error.status === 401) { logout(error.message); return; }
+  setFormMessage(t("error") + error.message, "error");
+  setMessage(t("error") + error.message, "error");
+}
+
+
+// =====================================================
+// READ
+// =====================================================
+
+async function loadWorks(pending = null) {
+  reloadButton.disabled = true;
+  setMessage(t("loadingWorks"));
+  try {
+    const result = await apiRequest("GET");
+    if (!Array.isArray(result.items)) throw new Error("La liste des travaux est incorrecte.");
+    lastItems = result.items;
+    const usedLocal = keepLocalCopyIfNeeded(result.items, pending);
+    renderWorks(result.items);
+    setMessage(t("loadedWorks", result.items.length), "success");
+    if (pending && !usedLocal) setMessage(t("saved"), "success");
+    if (usedLocal) setMessage(t("savedLocal"), "warning");
+    return true;
+  } catch (error) {
+    if (error.status === 401 || $("app").hidden) { logout(error.message); return false; }
+    counter.textContent = t("unavailable");
+    setMessage(t("loadError") + error.message, "error");
+    return false;
+  } finally {
+    reloadButton.disabled = false;
+  }
+}
+
+
+// =====================================================
+// CREATE / UPDATE
+// =====================================================
+
+function updateFormTitle() {
+  $("form-title").textContent = editingId === null ? t("addWork") : t("editWork", editingTitle);
+  saveButton.textContent = editingId === null ? t("save") : t("saveEdit");
+}
+
+function resetForm() {
+  editingId = null;
+  editingTitle = "";
+  form.reset();
+  setScores({});
+  setBlanks({});
+  cancelButton.hidden = true;
+  setFormMessage("");
+  setUrlError("");
+  updateFormTitle();
+  updatePreviews();
+}
+
+function fillForm(values) {
+  $("title").value = values.title || "";
+  $("genre").value = values.genre || "";
+  $("domain").value = values.domain || "";
+  $("description").value = values.description || "";
+  $("url").value = values.url || "";
+  $("task").value = values.task || "";
+  $("notes").value = values.notes || "";
+  setScores(values.scores || {});
+  setBlanks(values.blanks || {});
+  updatePreviews();
+}
+
+function startEditing(item) {
+  editingId = item["o:id"];
+  editingTitle = item["o:title"] || "";
+  const ex13 = getEx13(item);
+  const data = ex13 ? ex13.data : {};
+  fillForm({
+    title: item["o:title"] || "",
+    description: getValue(item, "dcterms:description"),
+    domain: getValue(item, DOMAIN_PROPERTY),
+    url: getValue(item, URL_PROPERTY),
+    genre: data.genre, task: data.task, notes: data.notes,
+    scores: data.scores, blanks: data.blanks
+  });
+  cancelButton.hidden = false;
+  setFormMessage("");
+  setUrlError("");
+  updateFormTitle();
+  showTab("mine");
+  showStep(1);
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  // Entrée dans un champ : on passe à l'étape suivante au lieu d'enregistrer
+  if (currentStep < 3 && event.submitter !== saveButton) { showStep(currentStep + 1); return; }
+  const scores = getScores();
+  const blanks = getBlanks();
+  const missing = CRITERIA.filter(c => !scores[c.key]).map(critName);
+
+  const title = $("title").value.trim();
+  const urlValue = $("url").value.trim();
+  if (!title) { showStep(1); setFormMessage(t("titleRequired"), "error"); $("title").focus(); return; }
+  if (urlValue && !isWellFormedUrl(urlValue)) {
+    showStep(1); setUrlError(t("urlInvalid")); setFormMessage(t("urlInvalid"), "error"); $("url").focus(); return;
+  }
+  if (missing.length) {
+    showStep(2);
+    setFormMessage(t("missingScores", missing.join(", ")), "error");
+    return;
+  }
+  const enquete = currentSurvey();
+  if (!enquete) {
+    setFormMessage(t("needSurvey"), "error");
+    setSurveyMessage(t("needSurvey"), "error");
+    $("survey-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  const ex13 = {
+    version: 2,
+    lang,
+    genre: $("genre").value.trim(),
+    task: $("task").value.trim(),
+    notes: $("notes").value.trim(),
+    scores,
+    blanks,
+    paragraph: buildParagraphText(blanks),
+    evaluationDate: new Date().toISOString().slice(0, 10)
+  };
+
+  const data = {
+    title,
+    description: $("description").value.trim(),
+    domain: $("domain").value.trim(),
+    url: $("url").value.trim(),
+    genre: ex13.genre,
+    task: ex13.task,
+    notes: ex13.notes,
+    scores,
+    blanks,
+    paragraph: ex13.paragraph,
+    ex13: JSON.stringify(ex13),
+    enquete
+  };
+
+  saveButton.disabled = true;
+  try {
+    const pending = { id: editingId, title, ex13 };
+    if (editingId === null) await apiRequest("POST", data);
+    else await apiRequest("PUT", { id: editingId, ...data });
+    resetForm();
+    showStep(1, false);
+    showTab("works");
+    await loadWorks(pending);
+    await loadExercises();
+    message.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    // Erreur d'URL renvoyée par le Worker : retour à l'étape 1
+    if (/URL/.test(error.message)) { showStep(1); setUrlError(error.message); }
+    handleError(error);
+  } finally {
+    saveButton.disabled = false;
+  }
+});
+
+
+// =====================================================
+// DELETE
+// =====================================================
+
+async function deleteWork(item) {
+  const id = item["o:id"];
+  if (!confirm(t("confirmDelete", item["o:title"] || "—", id))) return;
+  try {
+    await apiRequest("DELETE", { id });
+    const all = readLocalEx13();
+    delete all[id];
+    writeLocalEx13(all);
+    setMessage(t("deleted"), "success");
+    await loadWorks();
+  } catch (error) {
+    handleError(error);
+  }
+}
+
+
+// =====================================================
+// DÉMARRAGE
+// =====================================================
+
+reloadButton.addEventListener("click", () => loadWorks());
+cancelButton.addEventListener("click", resetForm);
+$("example-button").addEventListener("click", () => {
+  fillForm({ ...EXAMPLE[lang], ...EXAMPLE.common });
+  setFormMessage(t("exampleLoaded"), "success");
+});
+
+readLoginReturn();
+try { const saved = sessionStorage.getItem(TAB_KEY); if (["mine", "exercises", "works"].includes(saved)) currentTab = saved; } catch (_) {}
+showTab(currentTab);
+applyLanguage();
+if (getSession()) {
+  showLoggedIn(true);
+  loadWorks().then(ok => { if (ok) loadSurvey(); });
+} else {
+  showLoggedIn(false);
+}
+</script>
 </body>
 </html>
