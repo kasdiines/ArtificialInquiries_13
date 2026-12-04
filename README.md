@@ -109,6 +109,38 @@ commun.
 | URL de référence vérifiée (forme + existence réelle de la page) | ✅ Fonctionnelle |
 | Dictée vocale dans les champs de texte libre (bouton 🎤 Dicter) | ✅ Fonctionnelle (Chrome, Edge, Safari) |
 | Exercices de l'enquête affichés dans l'ordre du livre (1 → 13) | ✅ Fonctionnel |
+| Modifier / supprimer réservés au participant qui a créé le travail | ✅ Fonctionnel |
+| Fenêtre d'information pendant les traitements longs | ✅ Fonctionnelle |
+| Liens vers la documentation (en-tête et pied de page) | ✅ Fonctionnels |
+
+### Droits : qui peut modifier ou supprimer ?
+
+À la création d'un travail, le Worker enregistre son **créateur** :
+`dcterms:creator` → lien vers l'item **Participant** de la personne connectée.
+
+- **Modifier** et **Supprimer** ne sont autorisés **que pour ce participant**.
+  Le Worker le vérifie à chaque demande (réponse 403 sinon) : on ne peut pas
+  contourner la règle en appelant le Worker directement.
+- La page n'affiche les boutons « Modifier » et « Supprimer » que sur **mes**
+  travaux (badge vert « Mon travail »). Sur les autres, elle indique
+  « Lecture seule » et le nom du créateur.
+- Les travaux créés **avant** ce contrôle n'ont pas de créateur enregistré : ils
+  sont en lecture seule. Pour les retirer, il faut passer par l'administration
+  d'Omeka S.
+
+### Fenêtres d'information
+
+Pendant les traitements qui peuvent prendre quelques secondes (connexion,
+recherche du participant et des enquêtes, création d'une enquête, chargement
+des exercices, enregistrement avec vérification de l'URL, suppression), une
+fenêtre indique ce qui est en cours. Elle ne s'affiche que si l'opération dure
+plus de 0,3 seconde, pour éviter un clignotement.
+
+### Documentation
+
+Un lien **📖 Documentation** en haut de la page ouvre ce README. Le pied de page
+regroupe les liens utiles : ce README, le code source, le manuel et l'API REST
+d'Omeka S, Cloudflare Workers et la Web Speech API (dictée).
 
 ### Dictée vocale
 
@@ -350,10 +382,9 @@ correspondante.
   l'application.
 - **Blancs de l'Ex13b** : seuls 4 blancs sur 8 ont une propriété dédiée dans
   Omeka. Les 8 restent lisibles dans le JSON.
-- **Droits** : avec CAS, GitHub ou Google, toutes les actions passent par la
-  même clé de service. N'importe quel utilisateur connecté peut donc modifier
-  ou supprimer n'importe quel travail exemplaire : il n'y a pas de contrôle du
-  propriétaire.
+- **Droits** : avec CAS, GitHub ou Google, les actions passent par une clé de
+  service commune. Le contrôle « seul le créateur peut modifier ou supprimer »
+  est donc fait par le Worker (via `dcterms:creator`), et non par Omeka.
 - **Connexion Omeka** : les actions possibles dépendent des droits du compte
   Omeka qui possède les clés.
 - **Anciens travaux** : les travaux créés avant l'ajout de l'évaluation
