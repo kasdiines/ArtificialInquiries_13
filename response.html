@@ -76,6 +76,20 @@ footer { text-align: center; padding: 20px; color: #64748b; }
 .field-error { display: block; color: #a32222; font-size: 14px; margin-top: 4px; }
 input[aria-invalid="true"] { border-color: #a32222; }
 
+/* Fenêtre d'information pendant les traitements longs */
+.busy { position: fixed; inset: 0; background: #0f172a80; display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.busy-box { background: white; border-radius: 12px; padding: 28px 30px; max-width: 440px; width: 100%; box-shadow: 0 10px 40px #0004; text-align: center; }
+.busy-box h2 { margin: 12px 0 8px; font-size: 20px; }
+.busy-box p { margin: 6px 0; }
+.spinner { width: 42px; height: 42px; border: 4px solid #e0e7ff; border-top-color: #253b63; border-radius: 50%; margin: 0 auto; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.badge.mine { background: #d5f2df; color: #176b3a; }
+.readonly { color: #64748b; font-size: 14px; margin-top: 12px; }
+.doc-link { color: #e0e7ff; font-size: 14px; text-decoration: underline; }
+.doc-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none; }
+.doc-list a { color: #2459a9; }
+
 /* Dictée vocale */
 .dictate-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
 .dictate-btn { margin: 0; padding: 5px 12px; font-size: 13px; background: #eef1f6; color: #253b63; border: 1px solid #cbd5e1; }
@@ -153,6 +167,7 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
     <p data-i18n="subtitle"></p>
   </div>
   <div class="header-right">
+    <a class="doc-link" href="https://github.com/kasdiines/ArtificialInquiries_13#readme" target="_blank" rel="noopener noreferrer" data-i18n="docLink"></a>
     <div class="lang-switch" role="group" aria-label="Langue / Language">
       <button type="button" data-lang="fr" aria-pressed="true">FR</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -350,7 +365,30 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
   </div>
 </main>
 
-<footer data-i18n="footer"></footer>
+<footer>
+  <nav aria-labelledby="doc-title">
+    <h2 id="doc-title" class="mini-title" data-i18n="docTitle"></h2>
+    <ul class="doc-list">
+      <li><a href="https://github.com/kasdiines/ArtificialInquiries_13#readme" target="_blank" rel="noopener noreferrer" data-i18n="docApp"></a></li>
+      <li><a href="https://github.com/kasdiines/ArtificialInquiries_13" target="_blank" rel="noopener noreferrer" data-i18n="docCode"></a></li>
+      <li><a href="https://omeka.org/s/docs/user-manual/" target="_blank" rel="noopener noreferrer" data-i18n="docOmeka"></a></li>
+      <li><a href="https://omeka.org/s/docs/developer/api/rest_api/" target="_blank" rel="noopener noreferrer" data-i18n="docApi"></a></li>
+      <li><a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer" data-i18n="docWorker"></a></li>
+      <li><a href="https://developer.mozilla.org/docs/Web/API/Web_Speech_API" target="_blank" rel="noopener noreferrer" data-i18n="docSpeech"></a></li>
+    </ul>
+  </nav>
+  <p data-i18n="footer"></p>
+</footer>
+
+<!-- Fenêtre d'information pendant les traitements longs -->
+<div class="busy" id="busy" role="dialog" aria-modal="true" aria-labelledby="busy-title" aria-describedby="busy-text" hidden>
+  <div class="busy-box">
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 id="busy-title" data-i18n="busyTitle"></h2>
+    <p id="busy-text" role="status" aria-live="polite"></p>
+    <p class="hint" data-i18n="busyNote"></p>
+  </div>
+</div>
 
 <script>
 // =====================================================
@@ -434,6 +472,27 @@ const I18N = {
     stepPos: n => `Étape ${n} sur 3`,
     urlHelp: "Adresse complète d'une page qui existe, par exemple https://fr.wikipedia.org. Elle est vérifiée à l'enregistrement.",
     urlInvalid: "URL invalide : écris une adresse complète qui commence par https://, par exemple https://fr.wikipedia.org",
+    mine: "Mon travail",
+    readOnly: "Lecture seule : seul le participant qui a créé ce travail peut le modifier ou le supprimer.",
+    createdBy: "Créé par : ",
+    legacy: "Lecture seule : travail créé avant le contrôle des droits (aucun créateur enregistré).",
+    busyTitle: "Traitement en cours",
+    busyNote: "Cela peut prendre quelques secondes, ne ferme pas la page.",
+    busyLogin: "Connexion à Omeka et vérification de tes identifiants…",
+    busySurvey: "Recherche de ton participant et de tes enquêtes dans Omeka…",
+    busyCreateSurvey: "Création de l'enquête dans Omeka…",
+    busyExercises: "Chargement des exercices de l'enquête…",
+    busySave: "Enregistrement : vérification de l'URL, puis enregistrement du travail et de la passation dans Omeka…",
+    busyDelete: "Suppression du travail dans Omeka…",
+    busyWorks: "Chargement des travaux depuis Omeka…",
+    docLink: "📖 Documentation",
+    docTitle: "Documentation",
+    docApp: "Mode d'emploi de l'application (README)",
+    docCode: "Code source sur GitHub",
+    docOmeka: "Manuel d'utilisation d'Omeka S",
+    docApi: "API REST d'Omeka S",
+    docWorker: "Cloudflare Workers",
+    docSpeech: "Dictée vocale (Web Speech API)",
     dictate: "🎤 Dicter",
     dictateStop: "⏹ Arrêter",
     dictateListening: "J'écoute… parle maintenant.",
@@ -559,6 +618,27 @@ const I18N = {
     stepPos: n => `Step ${n} of 3`,
     urlHelp: "Full address of a page that exists, e.g. https://en.wikipedia.org. It is checked when you save.",
     urlInvalid: "Invalid URL: write a full address starting with https://, e.g. https://en.wikipedia.org",
+    mine: "My work",
+    readOnly: "Read only: only the participant who created this work can edit or delete it.",
+    createdBy: "Created by: ",
+    legacy: "Read only: work created before access control (no creator recorded).",
+    busyTitle: "Working…",
+    busyNote: "This can take a few seconds, please don't close the page.",
+    busyLogin: "Connecting to Omeka and checking your credentials…",
+    busySurvey: "Looking up your participant and inquiries in Omeka…",
+    busyCreateSurvey: "Creating the inquiry in Omeka…",
+    busyExercises: "Loading the inquiry exercises…",
+    busySave: "Saving: checking the URL, then saving the work and the session in Omeka…",
+    busyDelete: "Deleting the work from Omeka…",
+    busyWorks: "Loading works from Omeka…",
+    docLink: "📖 Documentation",
+    docTitle: "Documentation",
+    docApp: "How to use the application (README)",
+    docCode: "Source code on GitHub",
+    docOmeka: "Omeka S user manual",
+    docApi: "Omeka S REST API",
+    docWorker: "Cloudflare Workers",
+    docSpeech: "Voice dictation (Web Speech API)",
     dictate: "🎤 Dictate",
     dictateStop: "⏹ Stop",
     dictateListening: "Listening… speak now.",
@@ -987,6 +1067,46 @@ function drawRadar(scores, size = 420) {
 
 
 // =====================================================
+// FENÊTRE D'INFORMATION PENDANT LES TRAITEMENTS LONGS
+// Affichée seulement si l'opération dure plus de 300 ms (évite le clignotement).
+// =====================================================
+
+let busyCount = 0;
+let busyTimer = null;
+let busyFocus = null;
+
+function showBusy(key) {
+  busyCount++;
+  $("busy-text").textContent = t(key);
+  if (busyCount === 1) {
+    busyTimer = setTimeout(() => {
+      busyFocus = document.activeElement;
+      $("busy").hidden = false;
+      $("busy").querySelector(".busy-box").setAttribute("tabindex", "-1");
+      $("busy").querySelector(".busy-box").focus();
+    }, 300);
+  }
+}
+
+function hideBusy() {
+  busyCount = Math.max(0, busyCount - 1);
+  if (busyCount > 0) return;
+  clearTimeout(busyTimer);
+  if (!$("busy").hidden) {
+    $("busy").hidden = true;
+    if (busyFocus && document.contains(busyFocus)) busyFocus.focus();
+  }
+}
+
+// Exécute une opération longue avec la fenêtre d'information
+async function withBusy(key, fn) {
+  showBusy(key);
+  try { return await fn(); }
+  finally { hideBusy(); }
+}
+
+
+// =====================================================
 // DICTÉE VOCALE (Web Speech API : Chrome, Edge, Safari)
 // Un bouton « Dicter » sous chaque champ de texte libre.
 // =====================================================
@@ -1221,7 +1341,7 @@ function logout(text = "") {
   clearSession();
   resetForm();
   list.replaceChildren();
-  lastItems = []; lastExercises = null; surveys = [];
+  lastItems = []; lastExercises = null; surveys = []; participant = null;
   showLoggedIn(false);
   $("login-message").className = "message" + (text ? " error" : "");
   $("login-message").textContent = text;
@@ -1251,7 +1371,7 @@ $("login-form").addEventListener("submit", async event => {
   loginButton.disabled = true;
   $("login-message").className = "message";
   $("login-message").textContent = t("checkingKeys");
-  const ok = await loadWorks();
+  const ok = await withBusy("busyLogin", () => loadWorks());
   loginButton.disabled = false;
   if (ok) {
     $("login-form").reset();
@@ -1361,13 +1481,14 @@ function renderSurveyOptions() {
 async function loadSurvey() {
   setSurveyMessage(t("surveyLoading"));
   try {
-    const result = await apiRequest("GET", null, "session");
+    const result = await withBusy("busySurvey", () => apiRequest("GET", null, "session"));
     participant = result.participant;
     surveys = result.enquetes || [];
     // Enquête en cours : celle de la session si elle existe encore, sinon la plus récente
     if (!surveys.some(s => s.id === currentSurvey())) setCurrentSurvey(surveys[0] ? surveys[0].id : null);
     renderParticipant();
     renderSurveyOptions();
+    renderWorks(lastItems);       // les boutons Modifier / Supprimer dépendent du participant
     setSurveyMessage("");
     await loadExercises();
   } catch (error) {
@@ -1386,7 +1507,7 @@ async function loadExercises() {
     return;
   }
   try {
-    const result = await apiRequest("GET", null, "exercices?enquete=" + id);
+    const result = await withBusy("busyExercises", () => apiRequest("GET", null, "exercices?enquete=" + id));
     lastExercises = result.exercises || [];
     renderExercises(lastExercises);
   } catch (error) {
@@ -1458,7 +1579,7 @@ $("survey-create").addEventListener("click", async () => {
   const button = $("survey-create");
   button.disabled = true;
   try {
-    const result = await apiRequest("POST", { title: $("survey-title").value.trim() }, "enquetes");
+    const result = await withBusy("busyCreateSurvey", () => apiRequest("POST", { title: $("survey-title").value.trim() }, "enquetes"));
     $("survey-title").value = "";
     surveys.unshift(result.enquete);
     setCurrentSurvey(result.enquete.id);
@@ -1622,15 +1743,27 @@ function renderWorks(items) {
     grid.append(left, right);
     article.appendChild(grid);
 
-    const editButton = document.createElement("button");
-    editButton.type = "button"; editButton.className = "edit"; editButton.textContent = t("edit");
-    editButton.addEventListener("click", () => startEditing(item));
-    article.appendChild(editButton);
+    // Modifier / Supprimer : seulement pour le participant qui a créé le travail
+    // (le Worker vérifie aussi, la page ne fait que masquer les boutons)
+    const creators = item["dcterms:creator"] || [];
+    const isMine = !!participant && creators.some(v => v.value_resource_id === participant.id);
+    if (isMine) {
+      addText(h3, "span", t("mine")).className = "badge mine";
+      const editButton = document.createElement("button");
+      editButton.type = "button"; editButton.className = "edit"; editButton.textContent = t("edit");
+      editButton.addEventListener("click", () => startEditing(item));
+      article.appendChild(editButton);
 
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button"; deleteButton.className = "delete"; deleteButton.textContent = t("delete");
-    deleteButton.addEventListener("click", () => deleteWork(item));
-    article.appendChild(deleteButton);
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button"; deleteButton.className = "delete"; deleteButton.textContent = t("delete");
+      deleteButton.addEventListener("click", () => deleteWork(item));
+      article.appendChild(deleteButton);
+    } else {
+      const note = addText(article, "p", creators.length ? t("readOnly") : t("legacy"));
+      note.className = "readonly";
+      const who = creators.map(v => v.display_title || ("#" + v.value_resource_id)).join(", ");
+      if (who) addText(article, "p", t("createdBy") + who).className = "readonly";
+    }
 
     list.appendChild(article);
   });
@@ -1784,8 +1917,9 @@ form.addEventListener("submit", async event => {
   saveButton.disabled = true;
   try {
     const pending = { id: editingId, title, ex13 };
-    if (editingId === null) await apiRequest("POST", data);
-    else await apiRequest("PUT", { id: editingId, ...data });
+    await withBusy("busySave", () => editingId === null
+      ? apiRequest("POST", data)
+      : apiRequest("PUT", { id: editingId, ...data }));
     resetForm();
     showStep(1, false);
     showTab("works");
@@ -1810,7 +1944,7 @@ async function deleteWork(item) {
   const id = item["o:id"];
   if (!confirm(t("confirmDelete", item["o:title"] || "—", id))) return;
   try {
-    await apiRequest("DELETE", { id });
+    await withBusy("busyDelete", () => apiRequest("DELETE", { id }));
     const all = readLocalEx13();
     delete all[id];
     writeLocalEx13(all);
@@ -1826,7 +1960,7 @@ async function deleteWork(item) {
 // DÉMARRAGE
 // =====================================================
 
-reloadButton.addEventListener("click", () => loadWorks());
+reloadButton.addEventListener("click", () => withBusy("busyWorks", () => loadWorks()));
 cancelButton.addEventListener("click", resetForm);
 $("example-button").addEventListener("click", () => {
   fillForm({ ...EXAMPLE[lang], ...EXAMPLE.common });
