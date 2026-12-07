@@ -112,6 +112,53 @@ commun.
 | Modifier / supprimer réservés au participant qui a créé le travail | ✅ Fonctionnel |
 | Fenêtre d'information pendant les traitements longs | ✅ Fonctionnelle |
 | Liens vers la documentation (en-tête et pied de page) | ✅ Fonctionnels |
+| Critères communs (`artinq:Critere`) créés automatiquement s'ils n'existent pas | ✅ Fonctionnel |
+| Chaque note enregistrée comme `artinq:ScoreCritere` relié au critère | ✅ Fonctionnel |
+| Autocomplétion du domaine (liste commune à tous les exercices) et du genre | ✅ Fonctionnelle |
+
+### Critères communs et scores (Ex13a)
+
+Les 8 critères ne sont plus seulement du texte : ce sont des **items Omeka
+communs**, de la classe `artinq:Critere` du vocabulaire partagé.
+
+- **Création automatique** : à l'enregistrement, le Worker cherche les 8
+  critères dans Omeka (par leur titre anglais, le terme du modèle). S'il en
+  manque, il les **crée une seule fois**, avec leur titre et leur question en
+  anglais et en français (`artinq:titre`, `artinq:description`). Les autres
+  exercices peuvent réutiliser les mêmes items : la liste est commune.
+- **Un item par note** : chaque note devient un item `artinq:ScoreCritere`
+  avec `artinq:aPourCritere` → le critère, `artinq:note` → 1 à 5,
+  `dcterms:isPartOf` → le travail, `artinq:porteSur` → l'exercice 13.
+- Le **travail** pointe vers ses 8 scores avec `artinq:aPourEvaluation`.
+- **Modifier** un travail met à jour ses scores ; le **supprimer** supprime
+  aussi ses scores, mais jamais les critères communs.
+
+```mermaid
+flowchart LR
+    O["Œuvre exemplaire<br/>(Wikipédia)"] -- artinq:aPourEvaluation --> S["Score de critère<br/>artinq:note = 5"]
+    S -- artinq:aPourCritere --> C["Critère<br/>Collaboration"]
+    S -- dcterms:isPartOf --> O
+    C -- artinq:porteSur --> X["Exercice 13"]
+```
+
+Le JSON de `artinq:evaluationPerformance` est conservé : il garde le genre, la
+tâche, les notes et le paragraphe Ex13b, et sert à l'affichage rapide.
+
+### Autocomplétion
+
+- **Domaine professionnel** : pendant la saisie, la page propose les domaines
+  **déjà utilisés dans tout l'Omeka, tous exercices confondus** (route
+  `/listes` du Worker, propriété commune `artinq:domaineProfessionnel`). Un
+  nouveau domaine rejoint la liste dès qu'un travail l'utilise. Le vocabulaire
+  commun ne prévoit pas de classe « domaine » : le domaine reste donc une valeur
+  texte, partagée, et non un item.
+- **Genre** : la page propose les genres déjà utilisés dans les travaux
+  exemplaires.
+
+Pour respecter la limite de Cloudflare (50 requêtes par appel sur l'offre
+gratuite), le Worker charge les propriétés et les classes d'un vocabulaire en
+une seule requête et les garde en mémoire. Le premier enregistrement, qui crée
+les 8 critères, fait moins de 30 requêtes vers Omeka.
 
 ### Droits : qui peut modifier ou supprimer ?
 
@@ -239,6 +286,7 @@ Routes du Worker :
 
 | Route | Méthode | Rôle |
 |---|---|---|
+| `/listes` | `GET` | Liste commune des domaines pour l'autocomplétion |
 | `/session` | `GET` | Participant (retrouvé ou créé) et ses enquêtes |
 | `/enquetes` | `POST` | Créer une enquête pour le participant |
 | `/exercices?enquete=ID` | `GET` | Exercices avec leur état dans l'enquête |
@@ -374,12 +422,9 @@ correspondante.
 
 ### Limites connues
 
-- **Évaluation en un seul champ** : les 8 notes et le paragraphe sont
-  enregistrés ensemble, en JSON, dans `artinq:evaluationPerformance`, faute de
-  propriétés dédiées aux 8 critères dans le vocabulaire commun. Les modèles du
-  dossier `resource-template/` (évaluation, note de critère, justification)
-  décrivent un découpage plus fin, mais ne sont pas encore utilisés par
-  l'application.
+- **Ex13b en texte** : les 8 blancs restent du texte (dont 4 dans des
+  propriétés dédiées et tous dans le JSON) ; seuls les critères et les notes de
+  l'Ex13a sont des items reliés.
 - **Blancs de l'Ex13b** : seuls 4 blancs sur 8 ont une propriété dédiée dans
   Omeka. Les 8 restent lisibles dans le JSON.
 - **Droits** : avec CAS, GitHub ou Google, les actions passent par une clé de
