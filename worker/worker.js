@@ -483,8 +483,7 @@ function setField(body, prop, key, value) {
 async function loadProperties(keys) {
   const props = {};
   for (const [key, term] of Object.entries(TERMS)) {
-    const p = await findOne("properties", { term }, keys, `La propriété ${term}`);
-    props[key] = { term, id: p["o:id"] };
+    props[key] = { term, id: await propertyId(term, keys) };
   }
   return props;
 }
@@ -501,7 +500,7 @@ async function fetchOwnItem(id, classId, keys) {
 async function currentParticipantId(keys, user) {
   const ctx = await surveyContext(keys);
   const { participant } = await getOrCreateParticipant(keys, user, ctx);
-  return { ctx, participantId: participant["o:id"] };
+  return { ctx, participant, participantId: participant["o:id"] };
 }
 
 function assertCreator(item, participantId) {
@@ -517,18 +516,17 @@ function assertCreator(item, participantId) {
 async function handleApi(request, env, headers) {
   const { keys, user } = await resolveAccess(request, env);
 
-  const cls = await findOne("resource_classes", { term: CLASS_TERM }, keys, `La classe ${CLASS_TERM}`);
-  const classId = cls["o:id"];
+  const oeuvreClassId = await classId(CLASS_TERM, keys);
 
   // READ
   if (request.method === "GET") {
     const items = await omeka("GET", "items", keys, {
-      resource_class_id: classId,
+      resource_class_id: oeuvreClassId,
       per_page: 100,
       sort_by: "created",
       sort_order: "desc",
     });
-    return reply({ success: true, message: "Connexion réussie.", items, data: { resource_class_id: classId } }, 200, headers);
+    return reply({ success: true, message: "Connexion réussie.", items, data: { resource_class_id: oeuvreClassId } }, 200, headers);
   }
 
   let input;
@@ -540,9 +538,11 @@ async function handleApi(request, env, headers) {
   if (request.method === "DELETE") {
     const id = Number.parseInt(input.id, 10);
     if (!id || id < 1) throw new HttpError(400, "Identifiant invalide.");
-    const item = await fetchOwnItem(id, classId, keys);
-    const { participantId } = await currentParticipantId(keys, user);
+    const item = await fetchOwnItem(id, oeuvreClassId, keys);
+    const { ctx, participantId } = await currentParticipantId(keys, user);
     assertCreator(item, participantId);
+    // On supprime aussi les scores de critère de ce travail (pas les critères communs)
+    for (const sc of await scoresOf(keys, ctx, id)) await omeka("DELETE", "items/" + sc["o:id"], keys);
     await omeka("DELETE", "items/" + id, keys);
     return reply({ success: true, message: "Travail supprimé." }, 200, headers);
   }
@@ -552,7 +552,7 @@ async function handleApi(request, env, headers) {
   // CREATE
   if (request.method === "POST") {
     if (!String(input.title ?? "").trim()) throw new HttpError(400, "Le titre est obligatoire.");
-    const body = { "o:resource_class": { "o:id": classId }, "o:is_public": true };
+    const body = { "o:resource_class": { "o:id": oeuvreClassId }, "o:is_public": true };
     if (TEMPLATE_LABEL) {
       const t = await findOne("resource_templates", { label: TEMPLATE_LABEL }, keys, `Le modèle « ${TEMPLATE_LABEL} »`);
       body["o:resource_template"] = { "o:id": t["o:id"] };
@@ -560,19 +560,27 @@ async function handleApi(request, env, headers) {
     await verifyUrl(input.url);
     for (const key of Object.keys(TERMS)) setField(body, props[key], key, input[key]);
     // Le créateur du travail : le participant connecté (lien vers son item)
-    const { ctx, participantId } = await currentParticipantId(keys, user);
+    const access = { keys, ...(await currentParticipantId(keys, user)) };
+    const { ctx, participantId } = access;
     body["dcterms:creator"] = link(ctx.p["dcterms:creator"], participantId);
-    const created = await omeka("POST", "items", keys, {}, body);
-    const passation = await recordPassation(request, env, input, created["o:id"]);
-    return reply({ success: true, message: "Travail créé.", data: created, passation }, 201, headers);
+    let created = await omeka("POST", "items", keys, {}, body);
+    // Ex13a : un item « Score de critère » par note, relié au critère commun
+    const scores = await saveScores(keys, ctx, created["o:id"], input.scores);
+    if (scores.length) {
+      created["artinq:aPourEvaluation"] = scores.map(id => link(ctx.p["artinq:aPourEvaluation"], id)[0]);
+      created = await omeka("PUT", "items/" + created["o:id"], keys, {}, created);
+    }
+    const passation = await recordPassation(access, input, created["o:id"]);
+    return reply({ success: true, message: "Travail créé.", data: created, passation, scores }, 201, headers);
   }
 
   // UPDATE : on repart de l'élément complet pour ne rien effacer
   if (request.method === "PUT") {
     const id = Number.parseInt(input.id, 10);
     if (!id || id < 1) throw new HttpError(400, "Identifiant invalide.");
-    const body = await fetchOwnItem(id, classId, keys);
-    const { participantId } = await currentParticipantId(keys, user);
+    const body = await fetchOwnItem(id, oeuvreClassId, keys);
+    const access = { keys, ...(await currentParticipantId(keys, user)) };
+    const { ctx, participantId } = access;
     assertCreator(body, participantId);
     if ("url" in input) await verifyUrl(input.url);
     for (const key of Object.keys(TERMS)) {
@@ -581,8 +589,12 @@ async function handleApi(request, env, headers) {
     if (!body[TERMS.title] || body[TERMS.title].length === 0) {
       throw new HttpError(400, "Le titre est obligatoire.");
     }
+    if (input.scores) {
+      const scores = await saveScores(keys, ctx, id, input.scores);
+      body["artinq:aPourEvaluation"] = scores.map(sid => link(ctx.p["artinq:aPourEvaluation"], sid)[0]);
+    }
     const updated = await omeka("PUT", "items/" + id, keys, {}, body);
-    const passation = await recordPassation(request, env, input, id);
+    const passation = await recordPassation(access, input, id);
     return reply({ success: true, message: "Travail modifié.", data: updated, passation }, 200, headers);
   }
 
@@ -602,31 +614,43 @@ const SURVEY_CLASSES = {
   enquete: "artinq:Enquete",
   passation: "artinq:Passation",
   exercice: "artinq:Exercice",
+  critere: "artinq:Critere",
+  score: "artinq:ScoreCritere",
 };
 
 const SURVEY_TERMS = [
   "dcterms:title", "dcterms:isPartOf", "dcterms:relation", "dcterms:creator",
   "foaf:account", "foaf:accountServiceHomepage",
   "artinq:hasParticipant", "artinq:porteSur", "artinq:realiseePar", "artinq:date",
+  "artinq:titre", "artinq:description", "artinq:aPourCritere", "artinq:note", "artinq:aPourEvaluation",
 ];
 
 // Les identifiants Omeka ne changent pas : on les garde en mémoire
 const idCache = new Map();
 
-async function propertyId(term, keys) {
-  if (!idCache.has(term)) {
-    const p = await findOne("properties", { term }, keys, `La propriété ${term}`);
-    idCache.set(term, p["o:id"]);
+// On charge d'un coup toutes les propriétés (ou classes) d'un vocabulaire :
+// une seule requête au lieu d'une par terme. Cloudflare limite le nombre de
+// requêtes qu'un Worker peut faire pour un seul appel.
+async function loadVocabulary(kind, prefix, keys) {
+  const flag = `loaded:${kind}:${prefix}`;
+  if (idCache.has(flag)) return;
+  const rows = await omeka("GET", kind, keys, { vocabulary_prefix: prefix, per_page: 1000 });
+  for (const r of Array.isArray(rows) ? rows : []) {
+    idCache.set((kind === "properties" ? "" : "class:") + r["o:term"], r["o:id"]);
   }
+  idCache.set(flag, true);
+}
+
+async function propertyId(term, keys) {
+  if (!idCache.has(term)) await loadVocabulary("properties", term.split(":")[0], keys);
+  if (!idCache.has(term)) throw new HttpError(502, `La propriété ${term} est introuvable dans Omeka.`);
   return idCache.get(term);
 }
 
 async function classId(term, keys) {
   const k = "class:" + term;
-  if (!idCache.has(k)) {
-    const c = await findOne("resource_classes", { term }, keys, `La classe ${term}`);
-    idCache.set(k, c["o:id"]);
-  }
+  if (!idCache.has(k)) await loadVocabulary("resource_classes", term.split(":")[0], keys);
+  if (!idCache.has(k)) throw new HttpError(502, `La classe ${term} est introuvable dans Omeka.`);
   return idCache.get(k);
 }
 
@@ -765,11 +789,9 @@ async function listExercises(keys, enqueteId, ctx) {
 }
 
 // Enregistre la passation de l'exercice 13 dans l'enquête en cours
-async function recordPassation(request, env, input, oeuvreId) {
+async function recordPassation(access, input, oeuvreId) {
   if (!input.enquete) return null;
-  const { keys, user } = await resolveAccess(request, env);
-  const ctx = await surveyContext(keys);
-  const { participant } = await getOrCreateParticipant(keys, user, ctx);
+  const { keys, ctx, participant } = access;
   const participantId = participant["o:id"];
   const enquete = await ownEnquete(keys, input.enquete, participantId, ctx);
   const exerciseId = await findExercise(keys, ctx);
@@ -803,6 +825,139 @@ async function recordPassation(request, env, input, oeuvreId) {
   return brief(await omeka("POST", "items", keys, {}, body));
 }
 
+// =====================================================
+// EX13A : CRITÈRES COMMUNS ET SCORES DE CRITÈRE
+// Les 8 critères sont des items artinq:Critere partagés par tous les exercices.
+// S'ils n'existent pas encore dans Omeka, le Worker les crée (une seule fois).
+// Chaque note devient un item artinq:ScoreCritere :
+//   artinq:aPourCritere → le critère   artinq:note → 1 à 5
+//   dcterms:isPartOf → le travail       artinq:porteSur → l'exercice 13
+// et le travail pointe vers ses scores par artinq:aPourEvaluation.
+// =====================================================
+
+const CRITERIA = [
+  { key: "frequency", en: "Frequency", fr: "Fréquence",
+    qEn: "How often is this type of text produced or encountered in your profession? (1: exceptionally, 5: routinely)",
+    qFr: "À quelle fréquence ce type de texte est-il produit ou rencontré dans votre profession ? (1 : exceptionnellement, 5 : de façon routinière)" },
+  { key: "professionalStakes", en: "Professional Stakes", fr: "Enjeux professionnels",
+    qEn: "How significant are the consequences of success or failure of this type of text for your professional reputation? (1: low impact, 5: critical)",
+    qFr: "Quelle est l'importance des conséquences d'une réussite ou d'un échec de ce type de texte pour votre réputation professionnelle ? (1 : impact faible, 5 : critique)" },
+  { key: "expertiseRequired", en: "Expertise Required", fr: "Expertise requise",
+    qEn: "Does the exemplary work require specialised knowledge or skills? (1: basic knowledge, 5: high level of specialisation)",
+    qFr: "Le travail exemplaire demande-t-il des connaissances ou des compétences spécialisées ? (1 : connaissances de base, 5 : haut niveau de spécialisation)" },
+  { key: "effortResources", en: "Effort and Resources", fr: "Effort et ressources",
+    qEn: "How resource-intensive is the production of this type of text (time, effort, tools)? (1: minimal effort, 5: significant investment)",
+    qFr: "Quelles ressources la production de ce type de texte demande-t-elle (temps, effort, outils) ? (1 : effort minimal, 5 : investissement important)" },
+  { key: "collaboration", en: "Collaboration", fr: "Collaboration",
+    qEn: "How collaborative is the writing of such a text? (1: independent, 5: highly collaborative)",
+    qFr: "À quel point l'écriture d'un tel texte est-elle collaborative ? (1 : individuelle, 5 : très collaborative)" },
+  { key: "errorTolerance", en: "Error Tolerance", fr: "Tolérance à l'erreur",
+    qEn: "How critical is it for this type of document to be perfect, meaning no errors? (1: tolerates errors, 5: no room for error)",
+    qFr: "À quel point est-il essentiel que ce type de document soit parfait, c'est-à-dire sans erreur ? (1 : tolère les erreurs, 5 : aucune marge d'erreur)" },
+  { key: "standardisation", en: "Standardisation", fr: "Standardisation",
+    qEn: "How standardised is this type of text? (1: highly context-dependent, 5: highly standardised)",
+    qFr: "À quel point ce type de texte est-il standardisé ? (1 : très dépendant du contexte, 5 : très standardisé)" },
+  { key: "professionalPride", en: "Professional Pride", fr: "Fierté professionnelle",
+    qEn: "How much does this type of document contribute to a sense of professional accomplishment? (1: low level of pride, 5: high level of pride)",
+    qFr: "Dans quelle mesure ce type de document contribue-t-il à un sentiment d'accomplissement professionnel ? (1 : faible fierté, 5 : grande fierté)" },
+];
+
+const cleanTitle = v => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
+
+const langLit = (pid, v, language) => ({ type: "literal", property_id: pid, "@value": v, "@language": language });
+
+// Renvoie { frequency: idOmeka, ... } en créant les critères qui manquent
+async function ensureCriteria(keys, ctx) {
+  const k = "criteria:ids";
+  if (idCache.has(k)) return idCache.get(k);
+  const existing = await searchItems(keys, ctx.c.critere, [], { per_page: 500, sort_by: "id", sort_order: "asc" });
+  const byTitle = new Map();
+  for (const it of existing) {
+    const t = cleanTitle(it["o:title"]);
+    if (!byTitle.has(t)) byTitle.set(t, it["o:id"]);       // le plus ancien gagne en cas de doublon
+  }
+  const exerciseId = await findExercise(keys, ctx);
+  const ids = {};
+  for (const c of CRITERIA) {
+    let id = byTitle.get(cleanTitle(c.en));
+    if (!id) {
+      const body = {
+        "o:resource_class": { "o:id": ctx.c.critere },
+        "o:is_public": true,
+        "dcterms:title": lit(ctx.p["dcterms:title"], c.en),
+        "artinq:titre": [langLit(ctx.p["artinq:titre"], c.en, "en"), langLit(ctx.p["artinq:titre"], c.fr, "fr")],
+        "artinq:description": [langLit(ctx.p["artinq:description"], c.qEn, "en"), langLit(ctx.p["artinq:description"], c.qFr, "fr")],
+        "artinq:porteSur": link(ctx.p["artinq:porteSur"], exerciseId),
+      };
+      id = (await omeka("POST", "items", keys, {}, body))["o:id"];
+    }
+    ids[c.key] = id;
+  }
+  idCache.set(k, ids);
+  return ids;
+}
+
+async function scoresOf(keys, ctx, oeuvreId) {
+  return searchItems(keys, ctx.c.score, [
+    { property: ctx.p["dcterms:isPartOf"], type: "res", text: oeuvreId },
+  ]);
+}
+
+// Crée ou met à jour les 8 scores d'un travail ; renvoie leurs identifiants
+async function saveScores(keys, ctx, oeuvreId, scores) {
+  if (!scores || typeof scores !== "object") return [];
+  const criteria = await ensureCriteria(keys, ctx);
+  const exerciseId = await findExercise(keys, ctx);
+  const existing = new Map();
+  for (const sc of await scoresOf(keys, ctx, oeuvreId)) {
+    const critId = linkedIds(sc, "artinq:aPourCritere")[0];
+    if (critId && !existing.has(critId)) existing.set(critId, sc);
+  }
+  const ids = [];
+  for (const c of CRITERIA) {
+    const value = Number(scores[c.key]);
+    if (!Number.isInteger(value) || value < 1 || value > 5) continue;
+    const critId = criteria[c.key];
+    const body = existing.get(critId) || {
+      "o:resource_class": { "o:id": ctx.c.score },
+      "o:is_public": true,
+    };
+    body["dcterms:title"] = lit(ctx.p["dcterms:title"], `Score – ${c.en} – travail #${oeuvreId}`);
+    body["artinq:aPourCritere"] = link(ctx.p["artinq:aPourCritere"], critId);
+    body["artinq:note"] = lit(ctx.p["artinq:note"], value);
+    body["dcterms:isPartOf"] = link(ctx.p["dcterms:isPartOf"], oeuvreId);
+    body["artinq:porteSur"] = link(ctx.p["artinq:porteSur"], exerciseId);
+    body["artinq:date"] = lit(ctx.p["artinq:date"], today());
+    const saved = body["o:id"]
+      ? await omeka("PUT", "items/" + body["o:id"], keys, {}, body)
+      : await omeka("POST", "items", keys, {}, body);
+    ids.push(saved["o:id"]);
+  }
+  return ids;
+}
+
+// =====================================================
+// LISTE COMMUNE POUR L'AUTOCOMPLÉTION
+// Les domaines professionnels déjà utilisés dans tout l'Omeka, tous exercices
+// confondus (propriété commune artinq:domaineProfessionnel).
+// =====================================================
+
+async function commonLists(keys) {
+  const pid = await propertyId("artinq:domaineProfessionnel", keys);
+  const rows = await omeka("GET", "items", keys, {
+    "property[0][property]": pid, "property[0][type]": "ex", per_page: 1000,
+  });
+  const seen = new Map();
+  for (const it of Array.isArray(rows) ? rows : []) {
+    for (const v of it["artinq:domaineProfessionnel"] || []) {
+      const text = String(v["@value"] || v["o:label"] || v.display_title || "").replace(/\s+/g, " ").trim();
+      if (text && !seen.has(text.toLowerCase())) seen.set(text.toLowerCase(), text);
+    }
+  }
+  const domaines = [...seen.values()].sort((a, b) => a.localeCompare(b, "fr"));
+  return { domaines };
+}
+
 async function handleSurvey(request, env, headers, url) {
   const { keys, user } = await resolveAccess(request, env);
   const ctx = await surveyContext(keys);
@@ -831,6 +986,11 @@ async function handleSurvey(request, env, headers, url) {
     };
     const enquete = await omeka("POST", "items", keys, {}, body);
     return reply({ success: true, enquete: brief(enquete) }, 201, headers);
+  }
+
+  // Listes communes pour l'autocomplétion
+  if (path === "/listes" && request.method === "GET") {
+    return reply({ success: true, ...(await commonLists(keys)) }, 200, headers);
   }
 
   // Exercices faits / à faire dans une enquête
@@ -871,7 +1031,7 @@ export default {
     }
 
     try {
-      if (["/session", "/enquetes", "/exercices"].includes(url.pathname.replace(/\/+$/, ""))) {
+      if (["/session", "/enquetes", "/exercices", "/listes"].includes(url.pathname.replace(/\/+$/, ""))) {
         return await handleSurvey(request, env, headers, url);
       }
       return await handleApi(request, env, headers);
