@@ -280,10 +280,14 @@ details summary { cursor: pointer; font-weight: bold; color: #253b63; margin-top
           <input id="title" name="title" maxlength="250">
 
           <label for="genre" data-i18n="fGenre"></label>
-          <input id="genre" name="genre">
+          <input id="genre" name="genre" list="genre-list" autocomplete="off" aria-describedby="genre-help">
+          <datalist id="genre-list"></datalist>
+          <span class="hint" id="genre-help" data-i18n="genreHelp"></span>
 
           <label for="domain" data-i18n="fDomain"></label>
-          <input id="domain" name="domain">
+          <input id="domain" name="domain" list="domain-list" autocomplete="off" aria-describedby="domain-help">
+          <datalist id="domain-list"></datalist>
+          <span class="hint" id="domain-help" data-i18n="domainHelp"></span>
 
           <label for="description" data-i18n="fContext"></label>
           <textarea id="description" name="description"></textarea>
@@ -472,6 +476,9 @@ const I18N = {
     stepPos: n => `Étape ${n} sur 3`,
     urlHelp: "Adresse complète d'une page qui existe, par exemple https://fr.wikipedia.org. Elle est vérifiée à l'enregistrement.",
     urlInvalid: "URL invalide : écris une adresse complète qui commence par https://, par exemple https://fr.wikipedia.org",
+    genreHelp: "Commence à taper : les genres déjà utilisés dans les travaux exemplaires sont proposés.",
+    domainHelp: "Commence à taper : les domaines déjà utilisés dans tous les exercices (liste commune d'Omeka) sont proposés. Un nouveau domaine sera ajouté à la liste.",
+    linkedScores: n => `Ex13a enregistrée dans Omeka : ${n} scores reliés aux critères communs (artinq:Critere).`,
     mine: "Mon travail",
     readOnly: "Lecture seule : seul le participant qui a créé ce travail peut le modifier ou le supprimer.",
     createdBy: "Créé par : ",
@@ -618,6 +625,9 @@ const I18N = {
     stepPos: n => `Step ${n} of 3`,
     urlHelp: "Full address of a page that exists, e.g. https://en.wikipedia.org. It is checked when you save.",
     urlInvalid: "Invalid URL: write a full address starting with https://, e.g. https://en.wikipedia.org",
+    genreHelp: "Start typing: genres already used in exemplary works are suggested.",
+    domainHelp: "Start typing: fields already used across all exercises (shared Omeka list) are suggested. A new field will be added to the list.",
+    linkedScores: n => `Ex13a saved in Omeka: ${n} scores linked to the shared criteria (artinq:Critere).`,
     mine: "My work",
     readOnly: "Read only: only the participant who created this work can edit or delete it.",
     createdBy: "Created by: ",
@@ -1490,6 +1500,7 @@ async function loadSurvey() {
     renderSurveyOptions();
     renderWorks(lastItems);       // les boutons Modifier / Supprimer dépendent du participant
     setSurveyMessage("");
+    loadCommonLists();
     await loadExercises();
   } catch (error) {
     if (error.status === 401) { logout(error.message); return; }
@@ -1593,6 +1604,47 @@ $("survey-create").addEventListener("click", async () => {
     button.disabled = false;
   }
 });
+
+
+// =====================================================
+// AUTOCOMPLÉTION
+//  - Domaine : liste commune à tous les exercices, fournie par le Worker (/listes)
+//  - Genre : genres déjà utilisés dans les travaux exemplaires chargés
+// =====================================================
+
+let commonDomains = [];
+
+function fillDatalist(id, values) {
+  const list = $(id);
+  list.replaceChildren();
+  const seen = new Set();
+  values.forEach(v => {
+    const text = String(v || "").trim();
+    if (!text || seen.has(text.toLowerCase())) return;
+    seen.add(text.toLowerCase());
+    const o = document.createElement("option");
+    o.value = text;
+    list.appendChild(o);
+  });
+}
+
+function refreshSuggestions() {
+  // Les domaines des travaux chargés complètent la liste commune
+  const fromWorks = lastItems.map(i => getValue(i, DOMAIN_PROPERTY));
+  fillDatalist("domain-list", [...commonDomains, ...fromWorks].sort((a, b) => a.localeCompare(b, "fr")));
+  const genres = lastItems.map(i => { const e = getEx13(i); return e && e.data.genre; }).filter(Boolean);
+  fillDatalist("genre-list", genres.sort((a, b) => a.localeCompare(b, "fr")));
+}
+
+async function loadCommonLists() {
+  try {
+    const result = await apiRequest("GET", null, "listes");
+    commonDomains = result.domaines || [];
+  } catch (_) {
+    commonDomains = [];         // pas bloquant : on garde au moins les domaines des travaux
+  }
+  refreshSuggestions();
+}
 
 
 // =====================================================
@@ -1724,6 +1776,8 @@ function renderWorks(items) {
       });
       d1.appendChild(table);
       if (data.notes) addField(d1, "Notes", data.notes);
+      const linked = (item["artinq:aPourEvaluation"] || []).length;
+      if (linked) addText(d1, "p", t("linkedScores", linked)).className = "hint";
       left.appendChild(d1);
 
       const d2 = document.createElement("details");
@@ -1789,6 +1843,7 @@ async function loadWorks(pending = null) {
     lastItems = result.items;
     const usedLocal = keepLocalCopyIfNeeded(result.items, pending);
     renderWorks(result.items);
+    refreshSuggestions();
     setMessage(t("loadedWorks", result.items.length), "success");
     if (pending && !usedLocal) setMessage(t("saved"), "success");
     if (usedLocal) setMessage(t("savedLocal"), "warning");
